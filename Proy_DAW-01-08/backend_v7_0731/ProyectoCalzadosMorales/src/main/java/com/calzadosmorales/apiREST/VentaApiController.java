@@ -5,15 +5,15 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import com.calzadosmorales.excepcion.ClienteInactivoException;
+import com.calzadosmorales.excepcion.RecursoNoEncontradoException;
 import com.calzadosmorales.modelo.*;
-import com.calzadosmorales.repositorio.*;
+import com.calzadosmorales.repositorio.IVentaRepositorio;
 import com.calzadosmorales.servicio.PdfServicio;
 import com.calzadosmorales.servicio.VentaServicio;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.*;
 
 @RestController
@@ -21,15 +21,10 @@ import java.util.*;
 public class VentaApiController {
 
     @Autowired private IVentaRepositorio ventaRepository;
-    @Autowired private IDetalleVentaRepositorio detalleVentaRepository;
-    @Autowired private IProductoTallaRepositorio productoTallaRepository;
-    @Autowired private IClienteRepositorio clienteRepository;
-    @Autowired private IUsuarioRepositorio usuarioRepository;
     @Autowired private PdfServicio pdfServicio; 
     @Autowired private VentaServicio ventaServicio;
 
     @PostMapping
-    @Transactional(rollbackFor = Exception.class)
     @SuppressWarnings("unchecked")
     public ResponseEntity<?> crear(@RequestBody Map<String, Object> requestBody) {
         try {
@@ -37,104 +32,58 @@ public class VentaApiController {
             Integer idUsuario = obtenerEntero(requestBody.get("id_usuario"));
             List<Map<String, Object>> detallesJson = (List<Map<String, Object>>) requestBody.get("detalles");
 
-            if (idCliente == null) {
-                return ResponseEntity.badRequest().body(Map.of("error", "id_cliente es requerido"));
-            }
-            if (idUsuario == null) {
-                return ResponseEntity.badRequest().body(Map.of("error", "id_usuario es requerido"));
-            }
-            if (detallesJson == null || detallesJson.isEmpty()) {
-                return ResponseEntity.badRequest().body(Map.of("error", "La venta debe tener al menos un detalle"));
-            }
-
-            Cliente cliente = clienteRepository.findById(idCliente).orElse(null);
-            if (cliente == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Cliente no encontrado"));
-            }
-
-            
-            Object estadoObj = cliente.getEstado();
-            boolean esActivo = false;
-            
-            if (estadoObj instanceof Boolean) {
-                esActivo = (Boolean) estadoObj;
-            } else if (estadoObj instanceof Number) {
-                esActivo = ((Number) estadoObj).intValue() == 1;
-            } else if (estadoObj != null) {
-                esActivo = "true".equalsIgnoreCase(estadoObj.toString()) || "1".equals(estadoObj.toString());
-            }
-
-            if (!esActivo) {
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body(Map.of("error", "No se puede registrar la venta porque el cliente se encuentra inactivo."));
-            }
-
-            Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
-            if (usuario == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Usuario no encontrado"));
-            }
-
             String tipoComp = requestBody.getOrDefault("tipo_comprobante", "Boleta").toString();
             String metPago = requestBody.getOrDefault("metodo_pago", "Efectivo").toString();
-            String serie = "Factura".equalsIgnoreCase(tipoComp) ? "F001" : "B001";
 
-            Integer ultimoCorrelativo = ventaRepository.findMaxCorrelativoBySerie(serie);
-            int siguienteCorrelativo = (ultimoCorrelativo != null) ? ultimoCorrelativo + 1 : 1;
+            Venta venta = new Venta();
+            venta.setTipoComprobante(tipoComp);
+            venta.setMetodoPago(metPago);
+            venta.setOrigen("WEB");
 
-            Venta nuevaVenta = new Venta();
-            nuevaVenta.setFecha(LocalDateTime.now());
-            nuevaVenta.setEstado("REGISTRADA");
-            nuevaVenta.setNumero(String.format("%06d", siguienteCorrelativo));
-            nuevaVenta.setSerie(serie);
-            nuevaVenta.setTipoComprobante(tipoComp);
-            nuevaVenta.setMetodoPago(metPago);
-            nuevaVenta.setCliente(cliente);
-            nuevaVenta.setUsuario(usuario);
-
-            BigDecimal totalVenta = BigDecimal.ZERO;
-            for (Map<String, Object> det : detallesJson) {
-                int cantidad = (Integer) det.get("cantidad");
-                BigDecimal precio = new BigDecimal(det.get("precio").toString());
-                totalVenta = totalVenta.add(precio.multiply(new BigDecimal(cantidad)));
+            Cliente cliente = new Cliente();
+            if (idCliente != null) {
+                cliente.setId_cliente(idCliente);
             }
-            nuevaVenta.setTotal(totalVenta);
+            venta.setCliente(cliente);
 
-            Venta ventaGuardada = ventaRepository.save(nuevaVenta);
-
-            for (Map<String, Object> det : detallesJson) {
-                Integer idProducto = (Integer) det.get("id_producto");
-                Integer idTalla = (Integer) det.get("id_talla");
-                int cantidad = (Integer) det.get("cantidad");
-                BigDecimal precio = new BigDecimal(det.get("precio").toString());
-
-                ProductoTallaKey llave = new ProductoTallaKey(idProducto, idTalla);
-                ProductoTalla prodTalla = productoTallaRepository.findById(llave).orElse(null);
-
-                if (prodTalla == null) {
-                    throw new RuntimeException("Combinación producto/talla no encontrada: producto " + idProducto + ", talla " + idTalla);
-                }
-                if (prodTalla.getStock() < cantidad) {
-                    throw new RuntimeException("Stock insuficiente para el producto ID: " + idProducto);
-                }
-
-                DetalleVenta detalle = new DetalleVenta();
-                detalle.setVenta(ventaGuardada);
-                detalle.setProductoTalla(prodTalla);
-                detalle.setCantidad(cantidad);
-                detalle.setPrecio(precio);
-                detalle.setSubtotal(precio.multiply(new BigDecimal(cantidad)));
-                detalleVentaRepository.save(detalle);
-
-                prodTalla.setStock(prodTalla.getStock() - cantidad);
-                productoTallaRepository.save(prodTalla);
+            Usuario usuario = new Usuario();
+            if (idUsuario != null) {
+                usuario.setId_usuario(idUsuario);
             }
+            venta.setUsuario(usuario);
+
+            if (detallesJson != null) {
+                for (Map<String, Object> det : detallesJson) {
+                    DetalleVenta dv = new DetalleVenta();
+                    ProductoTalla pt = new ProductoTalla();
+                    pt.getId().setId_producto(obtenerEntero(det.get("id_producto")));
+                    pt.getId().setId_talla(obtenerEntero(det.get("id_talla")));
+                    dv.setProductoTalla(pt);
+
+                    Object cantidad = det.get("cantidad");
+                    dv.setCantidad(cantidad == null ? null : Integer.parseInt(cantidad.toString()));
+
+                    Object precio = det.get("precio");
+                    dv.setPrecio(precio == null ? null : new BigDecimal(precio.toString()));
+
+                    venta.agregarDetalle(dv);
+                }
+            }
+
+            Venta ventaGuardada = ventaServicio.registrarVenta(venta);
 
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "id_venta", ventaGuardada.getId_venta(),
-                "numero_comprobante", serie + "-" + ventaGuardada.getNumero(),
-                "total", totalVenta
+                "numero_comprobante", ventaGuardada.getSerie() + "-" + ventaGuardada.getNumero(),
+                "total", ventaGuardada.getTotal()
             ));
 
+        } catch (RecursoNoEncontradoException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+        } catch (ClienteInactivoException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)

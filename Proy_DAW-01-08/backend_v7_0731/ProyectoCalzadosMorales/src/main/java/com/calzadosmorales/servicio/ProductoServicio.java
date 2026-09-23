@@ -76,6 +76,32 @@ public class ProductoServicio {
         return materialRepo.findByEstado(true);
     }
     
+    public ProductoTalla buscarProductoTalla(Integer idProducto, Integer idTalla) {
+        return productoTallaRepo.findById(new ProductoTallaKey(idProducto, idTalla)).orElse(null);
+    }
+
+    public ProductoTalla descontarStock(Integer idProducto, Integer idTalla, int cantidad) {
+        ProductoTalla pt = buscarProductoTalla(idProducto, idTalla);
+        if (pt == null) {
+            throw new RuntimeException("Combinación producto/talla no encontrada: producto " + idProducto + ", talla " + idTalla);
+        }
+        if (pt.getStock() == null || pt.getStock() < cantidad) {
+            throw new RuntimeException("Stock insuficiente para el producto ID: " + idProducto);
+        }
+        pt.setStock(pt.getStock() - cantidad);
+        productoTallaRepo.save(pt);
+        return pt;
+    }
+
+    public void reponerStock(Integer idProducto, Integer idTalla, int cantidad) {
+        ProductoTalla pt = buscarProductoTalla(idProducto, idTalla);
+        if (pt == null) {
+            throw new RuntimeException("Combinación producto/talla no encontrada: producto " + idProducto + ", talla " + idTalla);
+        }
+        pt.setStock((pt.getStock() == null ? 0 : pt.getStock()) + cantidad);
+        productoTallaRepo.save(pt);
+    }
+
     public List<Producto> consultarStockConFiltros(int idCat, String talla) {
         List<Object[]> resultados = productoRepo.consultaStockFiltros(idCat, talla);
         List<Producto> listaCorregida = new ArrayList<>();

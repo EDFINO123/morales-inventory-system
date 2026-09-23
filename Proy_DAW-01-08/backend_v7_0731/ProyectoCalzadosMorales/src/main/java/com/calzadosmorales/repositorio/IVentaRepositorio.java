@@ -12,6 +12,9 @@ import jakarta.transaction.Transactional;
 
 public interface IVentaRepositorio extends JpaRepository<Venta, Integer> {  
 
+    // METODOS BASADOS EN STORED PROCEDURES (reportes/dashboard/anulacion).
+    // Se mantienen para no romper el monolito; se retiraran junto con
+    // los SP cuando se separen los dominios en microservicios.
     @Query(value = "CALL sp_VentasMesVendedor(:id)", nativeQuery = true)
     Double getVentasMes(@Param("id") int idVendedor);
 

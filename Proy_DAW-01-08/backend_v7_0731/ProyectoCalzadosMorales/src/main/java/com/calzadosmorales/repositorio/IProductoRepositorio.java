@@ -11,6 +11,7 @@ public interface IProductoRepositorio extends JpaRepository<Producto, Integer> {
            "FROM Producto p WHERE p.nombre = :nombre AND p.color.id_color = :idColor")
     boolean existsByNombreYColorId(@Param("nombre") String nombre, @Param("idColor") Integer idColor);
 
+    // METODO BASADO EN STORED PROCEDURE (consulta de stock con filtros).
     @Query(value = "CALL sp_ConsultaStockFiltros(:idCat, :talla)", nativeQuery = true)
     List<Object[]> consultaStockFiltros(@Param("idCat") int idCat, @Param("talla") String talla);
 

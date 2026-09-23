@@ -211,11 +211,6 @@ public class VentaControlador {
                 venta.agregarDetalle(d);
             }
             
-            Integer ultimoCorrelativo = ventaRepo.findMaxCorrelativoBySerie(venta.getSerie());
-            int siguienteCorrelativo = (ultimoCorrelativo != null) ? ultimoCorrelativo + 1 : 1;
-            
-            venta.setNumero(String.format("%06d", siguienteCorrelativo));
-            
             ventaService.registrarVenta(venta); 
             
             session.removeAttribute("carrito");
