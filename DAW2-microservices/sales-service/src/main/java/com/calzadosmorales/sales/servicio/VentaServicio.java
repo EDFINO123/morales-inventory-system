@@ -2,18 +2,25 @@ package com.calzadosmorales.sales.servicio;
 
 import com.calzadosmorales.sales.excepcion.ClienteInactivoException;
 import com.calzadosmorales.sales.excepcion.RecursoNoEncontradoException;
+import com.calzadosmorales.sales.integracion.CatalogoFeignClient;
+import com.calzadosmorales.sales.integracion.UsuarioFeignClient;
+import com.calzadosmorales.sales.integracion.dto.UsuarioResumen;
+import com.calzadosmorales.sales.integracion.dto.VarianteResumen;
 import com.calzadosmorales.sales.modelo.Cliente;
 import com.calzadosmorales.sales.modelo.DetalleVenta;
 import com.calzadosmorales.sales.modelo.Venta;
 import com.calzadosmorales.sales.repositorio.IClienteRepositorio;
 import com.calzadosmorales.sales.repositorio.IVentaRepositorio;
+import feign.FeignException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class VentaServicio {
@@ -24,9 +31,14 @@ public class VentaServicio {
     @Autowired
     private IClienteRepositorio clienteRepository;
 
-    // NOTA: la validacion y descuento de stock NO se hace aqui (pertenece a
-    // catalog-service). En la integracion, catalog-service se invocara via
-    // cliente Feign/REST antes de guardar la venta.
+    // Integracion (Fase 2): la validacion del vendedor se resuelve en auth-service
+    // y la validacion/descuento de stock en catalog-service (ambos via Feign).
+    @Autowired
+    private UsuarioFeignClient usuarioFeignClient;
+
+    @Autowired
+    private CatalogoFeignClient catalogoFeignClient;
+
     @Transactional(rollbackFor = Exception.class)
     public Venta registrarVenta(Venta venta) {
         if (venta == null) {
@@ -50,6 +62,13 @@ public class VentaServicio {
             throw new ClienteInactivoException("No se puede registrar la venta porque el cliente se encuentra inactivo.");
         }
 
+        // Valida el usuario contra auth-service y completa el nombre del vendedor.
+        UsuarioResumen usuario = buscarUsuario(venta.getIdUsuario());
+        if (usuario == null || !Boolean.TRUE.equals(usuario.getEstado())) {
+            throw new IllegalArgumentException("El usuario registrador no existe o se encuentra inactivo");
+        }
+        venta.setNombreVendedor(usuario.getNombre());
+
         venta.setCliente(cliente);
         venta.setFecha(LocalDateTime.now());
         venta.setEstado("REGISTRADA");
@@ -63,27 +82,102 @@ public class VentaServicio {
         int siguienteCorrelativo = (ultimoCorrelativo != null) ? ultimoCorrelativo + 1 : 1;
         venta.setNumero(String.format("%06d", siguienteCorrelativo));
 
-        BigDecimal totalVenta = BigDecimal.ZERO;
-        for (DetalleVenta detalle : detalles) {
-            if (detalle.getIdProducto() == null) {
-                throw new IllegalArgumentException("Cada detalle debe indicar id_producto");
-            }
+        List<DetalleVenta> descuentosAplicados = new ArrayList<>();
+        try {
+            BigDecimal totalVenta = BigDecimal.ZERO;
+            for (DetalleVenta detalle : detalles) {
+                if (detalle.getIdProducto() == null) {
+                    throw new IllegalArgumentException("Cada detalle debe indicar id_producto");
+                }
+                if (detalle.getIdTalla() == null) {
+                    throw new IllegalArgumentException("Cada detalle debe indicar id_talla");
+                }
 
-            Integer cantidad = detalle.getCantidad();
-            if (cantidad == null || cantidad <= 0) {
-                throw new IllegalArgumentException("La cantidad debe ser mayor a 0");
-            }
+                Integer cantidad = detalle.getCantidad();
+                if (cantidad == null || cantidad <= 0) {
+                    throw new IllegalArgumentException("La cantidad debe ser mayor a 0");
+                }
 
-            if (detalle.getPrecio() == null) {
-                detalle.setPrecio(BigDecimal.ZERO);
+                VarianteResumen variante = consultarVariante(detalle.getIdProducto(), detalle.getIdTalla());
+                if (detalle.getPrecio() == null) {
+                    detalle.setPrecio(variante.getPrecio() != null ? variante.getPrecio() : BigDecimal.ZERO);
+                }
+                Integer stockActual = variante.getStock();
+                if (stockActual == null || stockActual < cantidad) {
+                    throw new IllegalArgumentException("Stock insuficiente para el producto " + variante.getNombre());
+                }
+
+                descontarStock(detalle.getIdProducto(), detalle.getIdTalla(), cantidad);
+                descuentosAplicados.add(detalle);
+
+                detalle.setNombreProducto(variante.getNombre());
+                detalle.setTalla(variante.getTalla());
+                detalle.setSubtotal(detalle.getPrecio().multiply(new BigDecimal(cantidad)));
+                totalVenta = totalVenta.add(detalle.getSubtotal());
+                detalle.setVenta(venta);
             }
-            detalle.setSubtotal(detalle.getPrecio().multiply(new BigDecimal(cantidad)));
-            totalVenta = totalVenta.add(detalle.getSubtotal());
-            detalle.setVenta(venta);
+            venta.setTotal(totalVenta);
+
+            return ventaRepository.save(venta);
+        } catch (RuntimeException ex) {
+            // Compensacion: si algo fallo despues de descontar stock, se repone
+            // lo ya descontado en catalog-service (la transaccion local de venta
+            // no puede abarcar servicios externos).
+            for (DetalleVenta aplicado : descuentosAplicados) {
+                try {
+                    reponerStock(aplicado.getIdProducto(), aplicado.getIdTalla(), aplicado.getCantidad());
+                } catch (RuntimeException ignorada) {
+                    // el fallo original tiene prioridad
+                }
+            }
+            throw ex;
         }
-        venta.setTotal(totalVenta);
+    }
 
-        return ventaRepository.save(venta);
+    private UsuarioResumen buscarUsuario(Integer idUsuario) {
+        try {
+            return usuarioFeignClient.buscarPorId(idUsuario);
+        } catch (FeignException.NotFound e) {
+            throw new RecursoNoEncontradoException("Usuario no encontrado");
+        } catch (FeignException e) {
+            throw new RuntimeException("No se pudo validar el usuario con el servicio de autenticacion: " + e.getMessage());
+        }
+    }
+
+    private VarianteResumen consultarVariante(Integer idProducto, Integer idTalla) {
+        try {
+            VarianteResumen variante = catalogoFeignClient.consultarVariante(idProducto, idTalla);
+            if (variante == null) {
+                throw new RecursoNoEncontradoException("Producto o talla no encontrada");
+            }
+            return variante;
+        } catch (FeignException.NotFound e) {
+            throw new RecursoNoEncontradoException("Producto o talla no encontrada: producto " + idProducto + ", talla " + idTalla);
+        } catch (FeignException e) {
+            throw new RuntimeException("No se pudo consultar el stock en el servicio de catalogo: " + e.getMessage());
+        }
+    }
+
+    private void descontarStock(Integer idProducto, Integer idTalla, Integer cantidad) {
+        try {
+            catalogoFeignClient.descontarStock(Map.of(
+                    "id_producto", idProducto, "id_talla", idTalla, "cantidad", cantidad));
+        } catch (FeignException.BadRequest e) {
+            throw new IllegalArgumentException("Stock insuficiente para el producto ID: " + idProducto);
+        } catch (FeignException.NotFound e) {
+            throw new RecursoNoEncontradoException("Combinacion producto/talla no encontrada: producto " + idProducto + ", talla " + idTalla);
+        } catch (FeignException e) {
+            throw new RuntimeException("No se pudo descontar el stock en el servicio de catalogo: " + e.getMessage());
+        }
+    }
+
+    private void reponerStock(Integer idProducto, Integer idTalla, Integer cantidad) {
+        try {
+            catalogoFeignClient.reponerStock(Map.of(
+                    "id_producto", idProducto, "id_talla", idTalla, "cantidad", cantidad));
+        } catch (FeignException e) {
+            throw new RuntimeException("No se pudo reponer el stock en el servicio de catalogo: " + e.getMessage());
+        }
     }
 
     private boolean esClienteActivo(Cliente cliente) {
