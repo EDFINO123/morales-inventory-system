@@ -1,0 +1,43 @@
+.pagina-materiales {
+  padding: 1.5rem;
+  background-color: #f8fafc;
+  min-height: 100vh;
+}
+
+.card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.table th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.table td {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.cursor-pointer:hover {
+  background-color: #f1f5f9 !important;
+}
+
+.form-control:focus {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+}
+
+.shadow-2xs {
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.fs-8 {
+  font-size: 0.75rem;
+}

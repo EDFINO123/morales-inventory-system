@@ -1,0 +1,194 @@
+<div class="pagina-colores">
+
+  <!-- CABECERA -->
+  <div class="encabezado">
+    <div>
+      <h2>Colores</h2>
+      <p class="subtitulo">Administración de colores de productos</p>
+    </div>
+
+    <!-- Se muestra solo si el usuario tiene permisos de CRUD -->
+    <button *ngIf="esPermitidoCRUD" type="button" class="btn btn-primary" (click)="nuevoColor()">
+      <i class="bi bi-plus-circle"></i> Nuevo Color
+    </button>
+  </div>
+
+  <!-- MODAL FLOTANTE EMERGENTE (POP-UP) -->
+  <div *ngIf="mostrarFormulario && esPermitidoCRUD" class="modal-backdrop" (click)="cerrarFormulario()">
+    <div class="modal-contenido" (click)="$event.stopPropagation()">
+      
+      <div class="modal-header-custom">
+        <h5>
+          <i class="bi" [ngClass]="editando ? 'bi-pencil-square' : 'bi-plus-circle'"></i>
+          {{ editando ? 'Editar Color' : 'Nuevo Color' }}
+        </h5>
+        <button type="button" class="btn-cerrar-modal" (click)="cerrarFormulario()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="modal-body-custom">
+        <div class="row g-3 mb-3">
+          <!-- NOMBRE DEL COLOR -->
+          <div class="col-md-9">
+            <label for="nombreColor" class="form-label">Nombre del color *</label>
+            <input 
+              id="nombreColor" 
+              type="text" 
+              class="form-control" 
+              [(ngModel)]="colorActual.nombre" 
+              (keypress)="validarSoloLetras($event)"
+              placeholder="Ejemplo: Negro, Marrón Suela, Azul Marino">
+          </div>
+
+          <!-- SELECTOR DE COLOR REAL (COLOR PICKER) -->
+          <div class="col-md-3">
+            <label class="form-label">Tono / Muestra</label>
+            <div class="color-picker-wrapper">
+              <input 
+                type="color" 
+                class="form-control form-control-color input-picker" 
+                [(ngModel)]="colorActual.codigoHex" 
+                title="Selecciona el tono exacto">
+            </div>
+          </div>
+        </div>
+
+        <div class="botones-formulario">
+          <button type="button" class="btn btn-primary" (click)="guardar()">
+            <i class="bi bi-floppy"></i> {{ editando ? 'Actualizar' : 'Guardar' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="cerrarFormulario()">
+            Cancelar
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- LISTA CARD -->
+  <div class="lista-card">
+
+    <!-- CABECERA DE TABLA CON BUSCADOR -->
+    <div class="lista-header">
+      <h3>Lista de Colores</h3>
+      <div class="buscador-container">
+        <i class="bi bi-search"></i>
+        <input 
+          type="text" 
+          class="form-control buscador-input" 
+          placeholder="Buscar color..." 
+          [(ngModel)]="busqueda"
+          (ngModelChange)="paginaActual = 1">
+        <button *ngIf="busqueda" class="btn-limpiar-busqueda" (click)="limpiarBuscador()">
+          <i class="bi bi-x"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- CARGANDO -->
+    <div *ngIf="cargando" class="cargando">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p>Cargando colores...</p>
+    </div>
+
+    <!-- TABLA DE DATOS -->
+    <div *ngIf="!cargando" class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Muestra</th>
+            <th>Nombre</th>
+            <th>Código HEX</th>
+            <th>Estado</th>
+            <th *ngIf="esPermitidoCRUD">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let color of coloresPaginados">
+            <td>{{ color.id_color }}</td>
+            
+            <!-- CÍRCULO CON EL COLOR REAL EN LA TABLA -->
+            <td>
+              <span 
+                class="dot-color-real" 
+                [style.background-color]="obtenerHex(color)" 
+                [title]="'Tono: ' + obtenerHex(color)">
+              </span>
+            </td>
+
+            <td>
+              <strong>{{ color.nombre }}</strong>
+            </td>
+
+            <td>
+              <code class="hex-badge">{{ obtenerHex(color) }}</code>
+            </td>
+
+            <td>
+              <span *ngIf="color.estado" class="badge badge-activo">
+                <i class="bi bi-check-circle me-1"></i> Activo
+              </span>
+              <span *ngIf="!color.estado" class="badge badge-inactivo">
+                <i class="bi bi-dash-circle me-1"></i> Inactivo
+              </span>
+            </td>
+
+            <!-- Columna Acciones restringida según el rol -->
+            <td *ngIf="esPermitidoCRUD" class="acciones">
+              <button 
+                *ngIf="color.estado"
+                type="button" 
+                class="btn btn-outline-primary btn-sm" 
+                (click)="editarColor(color)">
+                <i class="bi bi-pencil-square"></i> Editar
+              </button>
+
+              <button 
+                type="button" 
+                class="btn btn-sm" 
+                [ngClass]="color.estado ? 'btn-outline-danger' : 'btn-outline-success'"
+                (click)="cambiarEstado(color)">
+                <i class="bi" [ngClass]="color.estado ? 'bi-power' : 'bi-check-circle'"></i>
+                {{ color.estado ? 'Desactivar' : 'Activar' }}
+              </button>
+            </td>
+          </tr>
+
+          <!-- SIN REGISTROS -->
+          <tr *ngIf="coloresPaginados.length === 0">
+            <td [attr.colspan]="esPermitidoCRUD ? 6 : 5" class="sin-registros">
+              <i class="bi bi-palette"></i>
+              <p>No se encontraron colores registrados.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- CONTROLES DE PAGINACIÓN -->
+    <div *ngIf="!cargando && coloresFiltrados.length > 0" class="paginacion-footer">
+      <span class="paginacion-info">
+        Página {{ paginaActual }} de {{ totalPaginas }} ({{ coloresFiltrados.length }} colores en total)
+      </span>
+      <div class="paginacion-botones">
+        <button 
+          class="btn btn-sm btn-outline-secondary" 
+          [disabled]="paginaActual === 1"
+          (click)="cambiarPagina(paginaActual - 1)">
+          <i class="bi bi-chevron-left"></i> Anterior
+        </button>
+        <button 
+          class="btn btn-sm btn-outline-secondary" 
+          [disabled]="paginaActual === totalPaginas"
+          (click)="cambiarPagina(paginaActual + 1)">
+          Siguiente <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+</div>

@@ -1,0 +1,67 @@
+.pagina-materiales {
+  width: 100%;
+  padding: 10px 0;
+}
+
+.encabezado h2 {
+  font-size: 26px;
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: -0.5px;
+}
+
+.subtitulo {
+  color: #64748b;
+  font-size: 13.5px;
+  margin: 2px 0 0;
+}
+
+/* Buscador idéntico al de reportes admin */
+.buscador-container {
+  position: relative;
+  min-width: 320px;
+  display: flex;
+  align-items: center;
+}
+
+.buscador-container i.bi-search {
+  position: absolute;
+  left: 14px;
+  color: #94a3b8;
+  font-size: 14px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.buscador-input {
+  padding-left: 38px !important;
+  padding-right: 36px !important;
+  height: 40px;
+  border-radius: 10px !important;
+  border: 1px solid #cbd5e1 !important;
+  font-size: 13.5px !important;
+  background-color: #f8fafc !important;
+}
+
+.buscador-input:focus {
+  background-color: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12) !important;
+}
+
+.table thead th {
+  padding: 15px 20px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.table tbody td {
+  padding: 16px 20px;
+  color: #334155;
+  font-size: 14px;
+  border-bottom: 1px solid #f1f5f9;
+}

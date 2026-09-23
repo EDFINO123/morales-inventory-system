@@ -1,0 +1,235 @@
+<div class="pagina-ventas">
+
+  <!-- CABECERA -->
+  <div class="encabezado">
+    <div>
+      <h2>Punto de Venta (POS)</h2>
+      <p>Gestión comercial, selección de inventario y facturación</p>
+    </div>
+  </div>
+
+  <!-- CARGANDO -->
+  <div *ngIf="cargando" class="cargando">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p>Cargando información del sistema...</p>
+  </div>
+
+  <div *ngIf="!cargando">
+
+    <!-- TARJETAS DE RESUMEN RÁPIDO (KPIs) -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="kpi-card">
+          <div class="kpi-icon"><i class="bi bi-cart-check"></i></div>
+          <div class="kpi-info">
+            <span>Ítems en Carrito</span>
+            <h4>{{ carrito.length }} productos</h4>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="kpi-card">
+          <div class="kpi-icon"><i class="bi bi-boxes"></i></div>
+          <div class="kpi-info">
+            <span>Stock Seleccionado</span>
+            <h4>{{ stockDisponible !== null ? stockDisponible : 0 }} unidades</h4>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background: #dcfce7; color: #15803d;"><i class="bi bi-cash-stack"></i></div>
+          <div class="kpi-info">
+            <span>Subtotal Parcial</span>
+            <h4 class="text-success">S/ {{ total | number:'1.2-2' }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DISTRIBUCIÓN EN DOS COLUMNAS (TIPO POS) -->
+    <div class="row g-4">
+
+      <!-- COLUMNA IZQUIERDA: CLIENTE, BUSCADOR Y SELECCIÓN -->
+      <div class="col-lg-7">
+
+        <!-- DATOS DE LA VENTA / CLIENTE -->
+        <div class="card venta-card">
+          <div class="card-header">
+            <i class="bi bi-receipt text-primary"></i> 1. Datos del Cliente y Pago
+          </div>
+          <div class="card-body">
+            <div class="row g-3">
+              
+              <!-- CLIENTE CON BUSCADOR INTELIGENTE EN TIEMPO REAL -->
+              <div class="col-12 buscador-productos-wrapper position-relative">
+                <label class="form-label fw-semibold">Buscar Cliente (Nombre, DNI o RUC) *</label>
+                <input 
+                  #inputBusquedaCliente
+                  type="text" 
+                  class="form-control" 
+                  placeholder="Escribe para buscar a cualquier cliente..." 
+                  [ngModel]="textoBusquedaCliente"
+                  (ngModelChange)="onSearchClienteChange($event)"
+                  (focus)="mostrarSugerenciasClientes = true">
+
+                <!-- LISTA DESPLEGABLE DE SUGERENCIAS DE CLIENTES -->
+                <div *ngIf="mostrarSugerenciasClientes && clientesFiltradosBusqueda.length > 0" class="lista-sugerencias">
+                  <div 
+                    *ngFor="let cliente of clientesFiltradosBusqueda" 
+                    class="sugerencia-item"
+                    (click)="seleccionarClienteDesdeSugerencia(cliente)">
+                    <span><strong>{{ cliente.nombre }}</strong> <small class="text-muted">({{ cliente.documento }})</small></span>
+                    <span class="badge bg-primary text-white">{{ cliente.tipo }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- COMPROBANTE -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Comprobante *</label>
+                <select class="form-select" [(ngModel)]="tipoComprobante">
+                  <option [ngValue]="null">Seleccione comprobante...</option>
+                  <option value="Boleta">Boleta</option>
+                  <option value="Factura">Factura</option>
+                </select>
+              </div>
+
+              <!-- MÉTODO DE PAGO -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Método de pago *</label>
+                <select class="form-select" [(ngModel)]="metodoPago">
+                  <option [ngValue]="null">Seleccione método de pago...</option>
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="Yape">Yape</option>
+                  <option value="Plin">Plin</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SELECCIÓN DE PRODUCTOS -->
+        <div class="card venta-card">
+          <div class="card-header">
+            <i class="bi bi-bag-plus text-primary"></i> 2. Selección de Calzado e Inventario
+          </div>
+          <div class="card-body">
+            <div class="row g-3 align-items-end">
+
+              <div class="col-lg-6 buscador-productos-wrapper">
+                <label class="form-label fw-semibold">Buscar Producto</label>
+                <input 
+                  #inputBusqueda
+                  type="text" 
+                  class="form-control" 
+                  placeholder="Escribe para buscar calzado..." 
+                  [ngModel]="textoBusquedaProducto"
+                  (ngModelChange)="onSearchChange($event)"
+                  (focus)="mostrarSugerenciasProductos = true">
+                
+                <div *ngIf="mostrarSugerenciasProductos && productosFiltradosBusqueda.length > 0" class="lista-sugerencias">
+                  <div 
+                    *ngFor="let prod of productosFiltradosBusqueda" 
+                    class="sugerencia-item"
+                    (click)="seleccionarProductoDesdeSugerencia(prod)">
+                    <span><strong>{{ prod.nombre }}</strong></span>
+                    <span class="text-primary fw-bold">S/ {{ prod.precio | number:'1.2-2' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-3">
+                <label class="form-label fw-semibold">Talla</label>
+                <select class="form-select" [(ngModel)]="idTallaSeleccionada" [disabled]="!productoSeleccionado" (ngModelChange)="cambiarTalla()">
+                  <option [ngValue]="null">Talla...</option>
+                  <option *ngFor="let pt of tallasDisponibles" [ngValue]="pt.talla.id_talla">
+                    {{ pt.talla.nombre }} {{ pt.stock === 0 ? '(Agotado)' : '' }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="col-md-3">
+                <label class="form-label fw-semibold">Stock</label>
+                <div class="stock-box" [ngClass]="{
+                  'stock-disponible': (stockDisponible ?? 0) > 3,
+                  'stock-bajo': (stockDisponible ?? 0) > 0 && (stockDisponible ?? 0) <= 3,
+                  'stock-cero': (stockDisponible ?? 0) === 0
+                }">
+                  {{ stockDisponible !== null ? stockDisponible : 0 }}
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Cantidad</label>
+                <input type="number" min="1" [max]="stockDisponible ?? 0" class="form-control text-center fw-bold" [(ngModel)]="cantidad">
+              </div>
+
+              <div class="col-md-6">
+                <button type="button" class="btn btn-primary w-100 py-2" (click)="agregarProducto()">
+                  <i class="bi bi-cart-plus me-1"></i> Agregar al Carrito
+                </button>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA -->
+      <div class="col-lg-5">
+        <div class="card venta-card h-100 d-flex flex-column">
+          <div class="card-header carrito-header">
+            <span><i class="bi bi-cart3 text-primary"></i> 3. Detalle de Venta</span>
+            <button *ngIf="carrito.length > 0" type="button" class="btn btn-sm btn-outline-danger" (click)="limpiarCarrito()">
+              <i class="bi bi-trash me-1"></i> Limpiar
+            </button>
+          </div>
+
+          <div class="table-responsive flex-grow-1">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Prod / Talla</th>
+                  <th>Cant</th>
+                  <th>Subtotal</th>
+                  <th class="text-end">Quitar</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of carrito; let i = index">
+                  <td>
+                    <strong>{{ item.productoNombre }}</strong>
+                    <div class="small text-muted">Talla: {{ item.tallaNombre }}</div>
+                  </td>
+                  <td>{{ item.cantidad }}</td>
+                  <td><strong class="text-dark">S/ {{ item.subtotal | number:'1.2-2' }}</strong></td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-outline-danger btn-sm rounded-circle" (click)="quitarProducto(i)">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+                <tr *ngIf="carrito.length === 0">
+                  <td colspan="4" class="text-center py-5 text-muted">El carrito está vacío.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card-body bg-light border-top">
+            <div class="total-container-pos">
+              <span>TOTAL A PAGAR</span>
+              <strong>S/ {{ total | number:'1.2-2' }}</strong>
+            </div>
+            <div class="acciones-venta mt-3">
+              <button type="button" class="btn btn-success w-100" [disabled]="registrando || carrito.length === 0" (click)="registrarVenta()">
+                {{ registrando ? 'Procesando...' : 'Registrar Venta' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

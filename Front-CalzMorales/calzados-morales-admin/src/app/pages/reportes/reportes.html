@@ -1,0 +1,92 @@
+<div class="pagina-materiales">
+  <div class="encabezado">
+    <div>
+      <h2>Reporte de Ventas</h2>
+      <p class="subtitulo">Control gerencial y exportación de información comercial</p>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-secondary btn-sm" (click)="seleccionarPeriodo('hoy')">Hoy</button>
+      <button class="btn btn-secondary btn-sm" (click)="seleccionarPeriodo('semana')">Esta Semana</button>
+      <button class="btn btn-secondary btn-sm" (click)="seleccionarPeriodo('mes')">Este Mes</button>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm p-3 rounded-4 bg-white">
+        <span class="text-muted small fw-semibold">TOTAL RECAUDADO</span>
+        <h3 class="fw-bold text-success m-0 mt-1">S/ {{ totalRecaudado | number:'1.2-2' }}</h3>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm p-3 rounded-4 bg-white">
+        <span class="text-muted small fw-semibold">TRANSACCIONES VÁLIDAS</span>
+        <h3 class="fw-bold text-primary m-0 mt-1">{{ transaccionesValidas }}</h3>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm p-3 rounded-4 bg-white">
+        <span class="text-muted small fw-semibold">CONSUMO PROMEDIO</span>
+        <h3 class="fw-bold text-dark m-0 mt-1">S/ {{ ticketPromedio | number:'1.2-2' }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="card shadow-sm border-0 mb-4 rounded-4">
+    <div class="card-body p-4">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label fw-semibold text-secondary small">Fecha de Inicio</label>
+          <input type="date" class="form-control" [(ngModel)]="fechaInicio">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold text-secondary small">Fecha de Fin</label>
+          <input type="date" class="form-control" [(ngModel)]="fechaFin">
+        </div>
+        <div class="col-md-3"><button class="btn btn-primary w-100" (click)="consultarReporte()"><i class="bi bi-search me-1"></i> Consultar</button></div>
+        <div class="col-md-3">
+            <button class="btn btn-success w-100" [disabled]="cargandoExcel || ventasReporte.length === 0" (click)="descargarReporteExcel()">
+                {{ cargandoExcel ? 'Exportando...' : 'Exportar a Excel' }}
+            </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla -->
+  <div class="lista-card">
+    <div class="lista-header">
+        <h3>Historial de Ventas</h3>
+        <input type="text" class="form-control" placeholder="Buscar..." [(ngModel)]="textoFiltro">
+    </div>
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th class="ps-4">Fecha / Hora</th>
+            <th>Vendedor</th>
+            <th>Cliente</th>
+            <th>Comprobante</th>
+            <th class="text-end">Total</th>
+            <th class="text-center">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of ventasFiltradas">
+            <td class="ps-4">{{ row[0] }}</td>
+            <td>{{ row[1] }}</td>
+            <td>{{ row[2] }}</td>
+            <td><span class="badge bg-light text-dark border">{{ row[3] }}</span></td>
+            <td class="text-end fw-bold">S/ {{ row[4] | number:'1.2-2' }}</td>
+            <td class="text-center">
+              <span class="badge" [ngClass]="{'bg-success-subtle text-success': row[5] === 'REGISTRADA', 'bg-danger-subtle text-danger': row[5] === 'ANULADO'}">
+                <i class="bi" [ngClass]="{'bi-check-circle': row[5] === 'REGISTRADA', 'bi-x-circle': row[5] === 'ANULADO'}"></i> {{ row[5] }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

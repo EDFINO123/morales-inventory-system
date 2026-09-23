@@ -1,0 +1,161 @@
+<div class="pagina-categorias">
+
+  <!-- CABECERA -->
+  <div class="encabezado">
+    <div>
+      <h2>Categorías</h2>
+      <p class="subtitulo">Administración de categorías de productos</p>
+    </div>
+
+    <!-- Se muestra solo si tiene permisos de CRUD -->
+    <button *ngIf="esPermitidoCRUD" type="button" class="btn btn-primary" (click)="nuevaCategoria()">
+      <i class="bi bi-plus-circle"></i> Nueva Categoría
+    </button>
+  </div>
+
+  <!-- MODAL FLOTANTE EMERGENTE (POP-UP) -->
+  <div *ngIf="mostrarFormulario && esPermitidoCRUD" class="modal-backdrop" (click)="cerrarFormulario()">
+    <div class="modal-contenido" (click)="$event.stopPropagation()">
+      
+      <div class="modal-header-custom">
+        <h5>
+          <i class="bi" [ngClass]="editando ? 'bi-pencil-square' : 'bi-plus-circle'"></i>
+          {{ editando ? 'Editar Categoría' : 'Nueva Categoría' }}
+        </h5>
+        <button type="button" class="btn-cerrar-modal" (click)="cerrarFormulario()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="modal-body-custom">
+        <div class="mb-3">
+          <label for="nombreCategoria" class="form-label">Nombre de la categoría *</label>
+          <input 
+            id="nombreCategoria" 
+            type="text" 
+            class="form-control" 
+            [(ngModel)]="categoriaActual.nombre" 
+            (keypress)="validarSoloLetras($event)"
+            placeholder="Ejemplo: Zapatillas">
+        </div>
+
+        <div class="botones-formulario">
+          <button type="button" class="btn btn-primary" (click)="guardar()">
+            <i class="bi bi-floppy"></i> {{ editando ? 'Actualizar' : 'Guardar' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="cerrarFormulario()">
+            <i class="bi bi-x-circle"></i> Cancelar
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- LISTA CARD -->
+  <div class="lista-card">
+
+    <!-- CABECERA DE TABLA CON BUSCADOR -->
+    <div class="lista-header">
+      <h3>Lista de Categorías</h3>
+      <div class="buscador-container">
+        <i class="bi bi-search"></i>
+        <input 
+          type="text" 
+          class="form-control buscador-input" 
+          placeholder="Buscar categoría..." 
+          [(ngModel)]="busqueda"
+          (ngModelChange)="paginaActual = 1">
+        <button *ngIf="busqueda" class="btn-limpiar-busqueda" (click)="limpiarBuscador()">
+          <i class="bi bi-x"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- LOADING -->
+    <div *ngIf="cargando" class="cargando">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Cargando...</span>
+      </div>
+      <p>Cargando categorías...</p>
+    </div>
+
+    <!-- TABLA -->
+    <div *ngIf="!cargando" class="table-responsive">
+      <table class="table align-middle tabla-categorias">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Estado</th>
+            <th *ngIf="esPermitidoCRUD" class="acciones-columna">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let categoria of categoriasPaginadas">
+            <td>{{ categoria.id_categoria }}</td>
+            <td><strong>{{ categoria.nombre }}</strong></td>
+            <td>
+              <span *ngIf="categoria.estado" class="badge badge-activo">
+                <i class="bi bi-check-circle me-1"></i> Activo
+              </span>
+              <span *ngIf="!categoria.estado" class="badge badge-inactivo">
+                <i class="bi bi-dash-circle me-1"></i> Inactivo
+              </span>
+            </td>
+            
+            <!-- Columna Acciones oculta para Vendedor -->
+            <td *ngIf="esPermitidoCRUD" class="acciones">
+              <button 
+                *ngIf="categoria.estado"
+                type="button" 
+                class="btn btn-outline-primary btn-sm" 
+                (click)="editarCategoria(categoria)">
+                <i class="bi bi-pencil-square"></i> Editar
+              </button>
+
+              <button 
+                type="button" 
+                class="btn btn-sm" 
+                [ngClass]="categoria.estado ? 'btn-outline-danger' : 'btn-outline-success'"
+                (click)="desactivarCategoria(categoria)">
+                <i class="bi bi-power"></i> {{ categoria.estado ? 'Desactivar' : 'Activar' }}
+              </button>
+            </td>
+          </tr>
+
+          <!-- SIN REGISTROS -->
+          <tr *ngIf="categoriasPaginadas.length === 0">
+            <td [attr.colspan]="esPermitidoCRUD ? 4 : 3" class="sin-registros">
+              <i class="bi bi-inbox d-block mb-2 fs-3"></i>
+              <p>No se encontraron categorías asociadas.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- CONTROLES DE PAGINACIÓN -->
+    <div *ngIf="!cargando && categoriasFiltradas.length > 0" class="paginacion-footer">
+      <span class="paginacion-info">
+        Página {{ paginaActual }} de {{ totalPaginas }} ({{ categoriasFiltradas.length }} categorías en total)
+      </span>
+      <div class="paginacion-botones">
+        <button 
+          class="btn btn-sm btn-outline-secondary" 
+          [disabled]="paginaActual === 1"
+          (click)="cambiarPagina(paginaActual - 1)">
+          <i class="bi bi-chevron-left"></i> Anterior
+        </button>
+        <button 
+          class="btn btn-sm btn-outline-secondary" 
+          [disabled]="paginaActual === totalPaginas"
+          (click)="cambiarPagina(paginaActual + 1)">
+          Siguiente <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+</div>

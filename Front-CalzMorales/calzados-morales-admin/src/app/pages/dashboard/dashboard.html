@@ -1,0 +1,235 @@
+<div class="pagina-dashboard">
+
+  <!-- CABECERA -->
+  <div class="encabezado-dash mb-4">
+    <div>
+      <h2>
+        <i class="bi" [ngClass]="esAdmin ? 'bi-speedometer2' : 'bi-person-workspace'"></i>
+        {{ esAdmin ? 'Panel de Control Gerencial' : 'Mi Espacio de Ventas' }}
+      </h2>
+      <p class="text-muted mb-0">
+        {{ esAdmin ? 'Resumen general de operaciones de Calzados Morales' : 'Métricas personales y comisiones del vendedor' }}
+      </p>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-refresh" (click)="cargarDashboard()">
+      <i class="bi bi-arrow-clockwise me-1"></i> Actualizar
+    </button>
+  </div>
+
+  <div *ngIf="error" class="alert alert-danger mb-4">
+    <i class="bi bi-exclamation-octagon-fill me-2"></i> {{ error }}
+  </div>
+
+  <div *ngIf="cargando" class="cargando-container">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="mt-2 text-muted fw-semibold">Cargando métricas en tiempo real...</p>
+  </div>
+
+  <!-- VISTA ADMINISTRADOR -->
+  <div *ngIf="!cargando && esAdmin" class="animate-fade-in">
+
+    <div class="row g-3 mb-4">
+      <div class="col-xl-3 col-md-6">
+        <div class="card-kpi kpi-verde">
+          <div class="kpi-info">
+            <span>Caja de Hoy</span>
+            <h3>S/ {{ datosAdmin.ingresosDia | number:'1.2-2' }}</h3>
+          </div>
+          <div class="kpi-icon"><i class="bi bi-cash-stack"></i></div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="card-kpi kpi-azul">
+          <div class="kpi-info">
+            <span>Operaciones Hoy</span>
+            <h3>{{ datosAdmin.cantidadVentas }}</h3>
+          </div>
+          <div class="kpi-icon"><i class="bi bi-cart-check"></i></div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="card-kpi kpi-morado">
+          <div class="kpi-info">
+            <span>Clientes Nuevos</span>
+            <h3>{{ datosAdmin.clientesNuevos }} <small class="fs-6 text-muted">/mes</small></h3>
+          </div>
+          <div class="kpi-icon"><i class="bi bi-person-plus-fill"></i></div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="card-kpi kpi-rojo">
+          <div class="kpi-info">
+            <span>Stock Crítico</span>
+            <h3>{{ datosAdmin.productosEnAlerta }} <small class="fs-6 text-muted">ítems</small></h3>
+          </div>
+          <div class="kpi-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-lg-8">
+        <div class="card-panel">
+          <div class="panel-header">
+            <h5><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Tendencia de Ventas (Últimos 7 días)</h5>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="graficoVentas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="card-panel">
+          <div class="panel-header">
+            <h5><i class="bi bi-pie-chart-fill me-2 text-purple"></i>Stock por Categoría</h5>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="graficoStock"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLA TOP 5 VENDEDORES -->
+    <div class="card-panel">
+      <div class="panel-header">
+        <h5><i class="bi bi-trophy-fill me-2 text-warning"></i>Top 5 Vendedores del Mes</h5>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-dark">
+            <tr>
+              <th>#</th>
+              <th>Vendedor</th>
+              <th>Operaciones</th>
+              <th>Variedad</th>
+              <th>Total Vendido</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let v of datosAdmin.topVendedores; let i = index">
+              <td><span class="badge-ranking">{{ i + 1 }}</span></td>
+              <td><strong>{{ v[0] }}</strong></td>
+              <td>{{ v[1] }} ventas</td>
+              <td><span class="badge bg-light text-dark border">{{ v[3] }} tipos</span></td>
+              <td class="fw-bold text-success">S/ {{ v[2] | number:'1.2-2' }}</td>
+            </tr>
+            <tr *ngIf="datosAdmin.topVendedores.length === 0">
+              <td colspan="5" class="text-center text-muted py-3">Sin registros este mes.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- VISTA VENDEDOR -->
+  <div *ngIf="!cargando && !esAdmin" class="animate-fade-in">
+
+    <!-- KPI CARDS VENDEDOR -->
+    <div class="row g-3 mb-4">
+      <div class="col-xl-3 col-md-6">
+        <div class="card-kpi kpi-azul">
+          <div class="kpi-info">
+            <span>Ventas del Mes</span>
+            <h3>S/ {{ datosVendedor.ventasMes | number:'1.2-2' }}</h3>
+          </div>
+          <div class="kpi-icon"><i class="bi bi-currency-dollar"></i></div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="card-kpi kpi-verde">
+          <div class="kpi-info">
+            <span>Comisión Mes</span>
+            <h3>S/ {{ datosVendedor.comision | number:'1.2-2' }}</h3>
+          </div>
+          <div class="kpi-icon"><i class="bi bi-wallet2"></i></div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="card-kpi kpi-morado">
+          <div class="kpi-info">
+            <span>Pares Vendidos</span>
+            <h3>{{ datosVendedor.paresVendidos }} <small class="fs-6 text-muted">pares</small></h3>
+          </div>
+          <div class="kpi-icon"><i class="bi bi-box-seam"></i></div>
+        </div>
+      </div>
+
+      <div class="col-xl-3 col-md-6">
+        <div class="card-kpi kpi-naranja">
+          <div class="kpi-info">
+            <span>Producto Estrella</span>
+            <h6 class="fw-bold m-0 text-truncate" style="max-width: 160px;">{{ datosVendedor.productoStar }}</h6>
+          </div>
+          <div class="kpi-icon"><i class="bi bi-star-fill"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GRÁFICOS VENDEDOR -->
+    <div class="row g-3 mb-4">
+      <div class="col-lg-8">
+        <div class="card-panel">
+          <div class="panel-header">
+            <h5><i class="bi bi-bar-chart-line-fill me-2 text-primary"></i>Rendimiento Semanal vs Promedio Tienda</h5>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="graficoRendimiento"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="card-panel">
+          <div class="panel-header">
+            <h5><i class="bi bi-gender-ambiguous me-2 text-danger"></i>Ventas por Género</h5>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="graficoGenero"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLA ÚLTIMOS CLIENTES DE ESTE VENDEDOR -->
+    <div class="card-panel">
+      <div class="panel-header">
+        <h5><i class="bi bi-people-fill me-2 text-primary"></i>Mis Útimos Clientes Atendidos</h5>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-dark">
+            <tr>
+              <th>Cliente</th>
+              <th>Documento</th>
+              <th>Teléfono</th>
+              <th>Última Compra</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let c of datosVendedor.ultimasVentasVendedor">
+              <td><strong>{{ c[1] }}</strong></td>
+              <td><code>{{ c[2] }}</code></td>
+              <td>{{ c[3] || 'Sin teléfono' }}</td>
+              <td><span class="badge bg-light text-dark border">{{ c[4] }}</span></td>
+            </tr>
+            <tr *ngIf="datosVendedor.ultimasVentasVendedor.length === 0">
+              <td colspan="4" class="text-center text-muted py-3">Sin clientes recientes registrados.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+</div>

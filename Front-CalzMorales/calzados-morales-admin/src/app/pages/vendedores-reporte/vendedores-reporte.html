@@ -1,0 +1,167 @@
+<div class="pagina-materiales">
+
+  <!-- CABECERA DE PÁGINA -->
+  <div class="encabezado">
+    <div>
+      <h2>Rendimiento y Comisiones de Vendedores</h2>
+      <p class="subtitulo">Evaluación de ventas del mes, transacciones cerradas y estimación de bonos</p>
+    </div>
+
+    <button 
+      type="button" 
+      class="btn btn-success" 
+      [disabled]="cargandoExcel || vendedoresLista.length === 0"
+      (click)="descargarExcel()">
+      <span *ngIf="cargandoExcel" class="spinner-border spinner-border-sm me-2"></span>
+      <i *ngIf="!cargandoExcel" class="bi bi-file-earmark-excel me-1"></i>
+      {{ cargandoExcel ? 'Exportando...' : 'Exportar a Excel' }}
+    </button>
+  </div>
+
+  <!-- MEJORA 1: PODIO / VENDEDOR ESTRELLA DEL MES (AZUL CORPORATIVO SOBRIO) -->
+  <div *ngIf="mejorVendedor && vendedoresLista.length > 0" class="card border-0 shadow-sm p-4 rounded-4 mb-4 text-white podio-card">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <div class="fs-1 bg-white bg-opacity-25 p-3 rounded-circle text-center" style="width: 70px; height: 70px; display: flex; align-items: center; justify-content: center;">
+          🏆
+        </div>
+        <div>
+          <span class="badge bg-warning text-dark fw-bold mb-1">Vendedor Líder del Mes</span>
+          <h3 class="fw-bold m-0">{{ mejorVendedor[1] }}</h3>
+          <span class="opacity-75 small">&#64;{{ mejorVendedor[2] }} • {{ mejorVendedor[3] }} transacciones cerradas</span>
+        </div>
+      </div>
+      <div class="text-md-end bg-white bg-opacity-10 p-3 rounded-3">
+        <span class="small d-block opacity-75">FACTURACIÓN LÍDER</span>
+        <h3 class="fw-bold m-0 text-warning">S/ {{ mejorVendedor[4] | number:'1.2-2' }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- TARJETAS DE RESUMEN (KPIS) -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm p-3 rounded-4 bg-white">
+        <span class="text-muted small fw-semibold">VENTAS TOTALES DEL MES</span>
+        <h3 class="fw-bold text-success m-0 mt-1">S/ {{ totalVentasMes | number:'1.2-2' }}</h3>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm p-3 rounded-4 bg-white">
+        <span class="text-muted small fw-semibold">COMISIONES ESTIMADAS TOTALES</span>
+        <h3 class="fw-bold text-primary m-0 mt-1">S/ {{ totalComisionesMes | number:'1.2-2' }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEJORA 3: FILTROS RÁPIDOS (SEMÁFORO DE BONOS CON TEXTO CLARO LEGIBLE) -->
+  <div class="d-flex gap-2 mb-4">
+    <button type="button" class="btn btn-sm" [ngClass]="filtroSemafaro === 'TODOS' ? 'btn-primary' : 'btn-secondary'" (click)="filtrarSemafaro('TODOS')">
+      Todos <span class="badge bg-light text-dark ms-1">{{ vendedoresLista.length }}</span>
+    </button>
+    <button type="button" class="btn btn-sm" [ngClass]="filtroSemafaro === 'ALTO' ? 'btn-success' : 'btn-secondary'" (click)="filtrarSemafaro('ALTO')">
+      🟢 Meta Cumplida <span class="badge bg-light text-dark ms-1">{{ contarAlto }}</span>
+    </button>
+    <button type="button" class="btn btn-sm" [ngClass]="filtroSemafaro === 'PROCESO' ? 'btn-warning text-dark' : 'btn-secondary'" (click)="filtrarSemafaro('PROCESO')">
+      🟡 En Proceso <span class="badge bg-light text-dark ms-1">{{ contarProceso }}</span>
+    </button>
+    <button type="button" class="btn btn-sm" [ngClass]="filtroSemafaro === 'BAJO' ? 'btn-danger' : 'btn-secondary'" (click)="filtrarSemafaro('BAJO')">
+      🔴 Bajo Rendimiento <span class="badge bg-light text-dark ms-1">{{ contarBajo }}</span>
+    </button>
+  </div>
+
+  <!-- LISTA CARD (TABLA) -->
+  <div class="lista-card">
+
+    <div class="lista-header">
+      <div>
+        <h3>Resumen por Empleado</h3>
+        <span class="subtitulo">Cálculo rápido para planillas y bonos de incentivo</span>
+      </div>
+      <div class="buscador-container">
+        <i class="bi bi-search"></i>
+        <input 
+          type="text" 
+          class="form-control buscador-input" 
+          placeholder="Buscar vendedor..." 
+          [(ngModel)]="textoFiltro">
+        <button *ngIf="textoFiltro" class="btn-limpiar-busqueda" (click)="textoFiltro = ''">
+          <i class="bi bi-x"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- CARGANDO -->
+    <div *ngIf="cargandoDatos" class="cargando">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-2 text-muted">Cargando rendimiento de personal...</p>
+    </div>
+
+    <!-- TABLA DE DATOS -->
+    <div *ngIf="!cargandoDatos" class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="ps-4">Vendedor</th>
+            <th>Usuario</th>
+            <th class="text-center">Transacciones</th>
+            <th style="width: 25%;">Rendimiento / Ventas</th>
+            <th class="text-end">Monto Vendido</th>
+            <th class="text-end pe-4">Comisión Estimada (5%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of vendedoresFiltrados">
+            <td class="ps-4 fw-bold text-dark">
+              <i class="bi bi-person-circle text-primary me-2"></i> {{ item[1] }}
+            </td>
+            <td><span class="badge bg-light text-dark border">&#64;{{ item[2] }}</span></td>
+            <td class="text-center fw-semibold">{{ item[3] }} op.</td>
+            
+            <!-- MEJORA 2: BARRA DE PROGRESO VISUAL -->
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="progress w-100" style="height: 8px; border-radius: 4px; background-color: #f1f5f9;">
+                  <div 
+                    class="progress-bar" 
+                    role="progressbar" 
+                    [style.width.%]="calcularPorcentaje(item[4])"
+                    [ngClass]="{
+                      'bg-success': Number(item[4]) > 1500,
+                      'bg-warning': Number(item[4]) > 0 && Number(item[4]) <= 1500,
+                      'bg-danger': Number(item[4]) == 0
+                    }">
+                  </div>
+                </div>
+                <small class="text-muted fw-semibold" style="min-width: 45px;">{{ calcularPorcentaje(item[4]) | number:'1.0-0' }}%</small>
+              </div>
+            </td>
+
+            <td class="text-end fw-bold text-success">S/ {{ item[4] | number:'1.2-2' }}</td>
+            <td class="text-end fw-bold text-primary pe-4">S/ {{ item[5] | number:'1.2-2' }}</td>
+          </tr>
+
+          <!-- SIN REGISTROS -->
+          <tr *ngIf="vendedoresFiltrados.length === 0">
+            <td colspan="6" class="sin-registros">
+              <i class="bi bi-inbox fs-1 d-block mb-2 text-muted"></i>
+              <p>No se encontraron registros de rendimiento con los filtros seleccionados.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PIE -->
+    <div class="paginacion-footer" *ngIf="vendedoresFiltrados.length > 0">
+      <span class="paginacion-info">
+        Mostrando <b>{{ vendedoresFiltrados.length }}</b> vendedores evaluados
+      </span>
+      <div class="fw-bold text-primary fs-6">
+        Bono Total Estimado: S/ {{ totalComisionesMes | number:'1.2-2' }}
+      </div>
+    </div>
+
+  </div>
+
+</div>

@@ -1,0 +1,120 @@
+.pagina-materiales {
+  padding: 1.5rem;
+  background-color: #f8fafc;
+  min-height: 100vh;
+}
+
+.encabezado h2 {
+  font-weight: 700;
+  color: #1e293b;
+  font-size: 1.5rem;
+}
+
+.subtitulo {
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+/* Buscador Estilizado */
+.buscador-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.buscador-container i.bi-search {
+  position: absolute;
+  left: 1rem;
+  color: #94a3b8;
+}
+
+.buscador-input {
+  padding-left: 2.5rem;
+  padding-right: 2.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+  height: 45px;
+  font-size: 0.9rem;
+}
+
+.buscador-input:focus {
+  background-color: #fff;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+}
+
+.btn-limpiar-busqueda {
+  position: absolute;
+  right: 0.75rem;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.btn-limpiar-busqueda:hover {
+  color: #1e293b;
+}
+
+/* Tabla Matricial y Cabeceras */
+.table th {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #475569;
+  letter-spacing: 0.03em;
+  background-color: #f8fafc !important;
+  border-bottom: 2px solid #e2e8f0;
+  padding: 1rem;
+}
+
+.table td {
+  padding: 1rem;
+  font-size: 0.9rem;
+  color: #334155;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.table-responsive {
+  border-radius: 1rem;
+}
+
+/* Columna fija (Sticky) limpia y sin fondos negros */
+.sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background-color: #ffffff !important;
+  box-shadow: 3px 0 6px rgba(0, 0, 0, 0.04);
+}
+
+/* Asegurar que la cabecera sticky mantenga el fondo correcto */
+thead th.sticky-col {
+  background-color: #f8fafc !important;
+  z-index: 3;
+}
+
+/* Efecto interactivo al pasar el mouse por las filas de la tabla */
+.fila-interactiva {
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.fila-interactiva:hover {
+  background-color: #f1f5f9 !important;
+}
+
+.fila-interactiva:hover .sticky-col {
+  background-color: #f1f5f9 !important;
+}
+
+/* Icono de ojo que aparece sutilmente al pasar el cursor */
+.icono-ver-foto {
+  opacity: 0.3;
+  transition: opacity 0.2s ease;
+}
+
+.fila-interactiva:hover .icono-ver-foto {
+  opacity: 1;
+}

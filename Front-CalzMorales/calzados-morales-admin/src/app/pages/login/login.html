@@ -1,0 +1,86 @@
+<div class="login-page">
+
+  <div class="login-card">
+
+    <!-- LOGO CON ZAPATO SVG Y MARCA MORALES -->
+    <div class="logo-login">
+      <div class="logo-icono">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="32" height="32">
+          <path d="M21.5 14.5c-1.2 0-2.3-.4-3.2-1.1l-3.3-2.6c-.6-.5-1.4-.8-2.2-.8H9.5C8.1 10 7 11.1 7 12.5V14H3c-.6 0-1 .4-1 1v2c0 1.1.9 2 2 2h17.5c.8 0 1.5-.7 1.5-1.5v-2c0-.6-.4-1-1-1zM5 16H3.5v-1H5v1zm14.5 1H8v-2h11.5v2z"/>
+          <path d="M19.8 10.2c.4-.8.7-1.7.7-2.7 0-3-2.5-5.5-5.5-5.5-2.1 0-4 1.2-4.9 3H7.5C5.6 5 4 6.6 4 8.5V9h2v-.5C6 7.7 6.7 7 7.5 7h2.1c.3 0 .6-.2.7-.5C10.9 5 12.8 4 15 4c1.9 0 3.5 1.6 3.5 3.5 0 .8-.3 1.6-.8 2.2l2.1.5z"/>
+        </svg>
+      </div>
+
+      <h2>Calzados <span class="brand-subtitle">Morales</span></h2>
+      <p>Panel Administrativo</p>
+    </div>
+
+    <!-- ALERTA DE ERROR -->
+    <div *ngIf="mensaje" class="alert alert-danger d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+      <div>{{ mensaje }}</div>
+    </div>
+
+    <!-- CAMPO USUARIO -->
+    <div class="mb-3">
+      <label class="form-label">Usuario</label>
+      <div class="input-group">
+        <span class="input-group-text">
+          <i class="bi bi-person-fill"></i>
+        </span>
+        <input
+          type="text"
+          class="form-control"
+          [(ngModel)]="usuario"
+          placeholder="Ingrese su usuario"
+          (keyup.enter)="ingresar()">
+      </div>
+    </div>
+
+    <!-- CAMPO CONTRASEÑA CON OJO -->
+    <div class="mb-4">
+      <label class="form-label">Contraseña</label>
+      <div class="input-group">
+        <span class="input-group-text">
+          <i class="bi bi-lock-fill"></i>
+        </span>
+        <input
+          [type]="mostrarClave ? 'text' : 'password'"
+          class="form-control"
+          [(ngModel)]="clave"
+          placeholder="Ingrese su contraseña"
+          (keyup.enter)="ingresar()">
+        <button
+          type="button"
+          class="btn btn-eye-toggle"
+          (click)="mostrarClave = !mostrarClave"
+          tabindex="-1">
+          <i class="bi" [ngClass]="mostrarClave ? 'bi-eye-slash-fill' : 'bi-eye-fill'"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- BOTÓN DE INGRESO -->
+    <button
+      type="button"
+      class="btn btn-primary btn-login w-100"
+      [disabled]="cargando"
+      (click)="ingresar()">
+
+      <span
+        *ngIf="cargando"
+        class="spinner-border spinner-border-sm me-2"
+        role="status">
+      </span>
+
+      <i
+        *ngIf="!cargando"
+        class="bi bi-box-arrow-in-right me-1">
+      </i>
+
+      {{ cargando ? 'Validando acceso...' : 'Iniciar sesión' }}
+    </button>
+
+  </div>
+
+</div>

@@ -1,0 +1,220 @@
+<div class="pagina-materiales">
+
+  <!-- CABECERA DE PÁGINA -->
+  <div class="encabezado">
+    <div>
+      <h2>Productos Estrella vs. Fantasmas (Baja Rotación)</h2>
+      <p class="subtitulo">Análisis de salida de inventario para campañas de liquidación o remate</p>
+    </div>
+
+    <button 
+      type="button" 
+      class="btn btn-success" 
+      [disabled]="cargandoExcel || productosLista.length === 0"
+      (click)="descargarExcel()">
+      <span *ngIf="cargandoExcel" class="spinner-border spinner-border-sm me-2"></span>
+      <i *ngIf="!cargandoExcel" class="bi bi-file-earmark-excel me-1"></i>
+      {{ cargandoExcel ? 'Exportando...' : 'Exportar a Excel' }}
+    </button>
+  </div>
+
+  <!-- TARJETAS DE RESUMEN FINANCIERO CON ACCIÓN DIRECTA -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm p-3 rounded-4 bg-white">
+        <span class="text-muted small fw-semibold">VOLUMEN ESTRELLA VENDIDO</span>
+        <h3 class="fw-bold text-success m-0 mt-1">{{ totalParesEstrellas }} pares</h3>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm p-3 rounded-4 bg-white d-flex flex-row justify-content-between align-items-center">
+        <div>
+          <span class="text-muted small fw-semibold">VALOR ESTIMADO EN PRODUCTOS FANTASMAS</span>
+          <h3 class="fw-bold text-danger m-0 mt-1">S/ {{ capitalCongeladoFantasmas | number:'1.2-2' }}</h3>
+        </div>
+        <!-- BOTÓN GERENCIAL DE ACCIÓN PARA LIQUIDAR -->
+        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 py-2 fw-semibold" (click)="abrirPanelLiquidacion()">
+          <i class="bi bi-tags-fill me-1"></i> Gestionar Liquidación
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTROS RÁPIDOS SUPERIORES (SEMÁFORO) -->
+  <div class="d-flex gap-2 mb-4">
+    <button type="button" class="btn btn-sm" [ngClass]="filtroRotacion === 'TODOS' ? 'btn-primary' : 'btn-secondary'" (click)="filtrarRotacion('TODOS')">
+      Todos <span class="badge bg-light text-dark ms-1">{{ productosLista.length }}</span>
+    </button>
+    <button type="button" class="btn btn-sm" [ngClass]="filtroRotacion === 'ESTRELLA' ? 'btn-success' : 'btn-secondary'" (click)="filtrarRotacion('ESTRELLA')">
+      ⭐ Productos Estrella <span class="badge bg-light text-dark ms-1">{{ contarEstrellas }}</span>
+    </button>
+    <button type="button" class="btn btn-sm" [ngClass]="filtroRotacion === 'REGULAR' ? 'btn-warning text-dark' : 'btn-secondary'" (click)="filtrarRotacion('REGULAR')">
+      🔄 Rotación Regular <span class="badge bg-light text-dark ms-1">{{ contarRegulares }}</span>
+    </button>
+    <button type="button" class="btn btn-sm" [ngClass]="filtroRotacion === 'FANTASMA' ? 'btn-danger' : 'btn-secondary'" (click)="filtrarRotacion('FANTASMA')">
+      👻 Productos Fantasmas <span class="badge bg-light text-dark ms-1">{{ contarFantasmas }}</span>
+    </button>
+  </div>
+
+  <!-- LISTA CARD (TABLA LIMPIA Y SIMÉTRICA) -->
+  <div class="lista-card">
+
+    <div class="lista-header">
+      <div>
+        <h3>Auditoría de Salida en Almacén</h3>
+        <span class="subtitulo">Detecta qué calzados mandar a liquidación o remate</span>
+      </div>
+      
+      <!-- SELECTOR Y BUSCADOR ALINEADOS -->
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <select class="form-control form-select-custom" [(ngModel)]="categoriaSeleccionada">
+          <option value="TODAS">Todas las categorías</option>
+          <option *ngFor="let cat of listaCategorias" [value]="cat">{{ cat }}</option>
+        </select>
+
+        <div class="buscador-container">
+          <i class="bi bi-search"></i>
+          <input 
+            type="text" 
+            class="form-control buscador-input" 
+            placeholder="Buscar modelo o color..." 
+            [(ngModel)]="textoFiltro">
+          <button *ngIf="textoFiltro" class="btn-limpiar-busqueda" (click)="textoFiltro = ''">
+            <i class="bi bi-x"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARGANDO -->
+    <div *ngIf="cargandoDatos" class="cargando">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-2 text-muted">Analizando rotación de inventario...</p>
+    </div>
+
+    <!-- TABLA DE DATOS -->
+    <div *ngIf="!cargandoDatos" class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="ps-4">Calzado / Modelo</th>
+            <th>Categoría</th>
+            <th>Color</th>
+            <th class="text-end">Precio Unit.</th>
+            <th class="text-center">Pares Vendidos</th>
+            <th class="text-center pe-4">Clasificación</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of productosFiltrados">
+            <td class="ps-4 fw-bold text-dark">
+              <i class="bi bi-box-seam text-secondary me-2"></i> {{ item[1] }}
+            </td>
+            <td>{{ item[2] }}</td>
+            <td>{{ item[3] }}</td>
+            <td class="text-end">S/ {{ item[4] | number:'1.2-2' }}</td>
+            <td class="text-center fw-semibold">{{ item[5] }} pares</td>
+            
+            <td class="text-center pe-4">
+              <span class="badge-custom" [ngClass]="{
+                'badge-estrella': item[6] === 'ESTRELLA',
+                'badge-regular': item[6] === 'REGULAR',
+                'badge-fantasma': item[6] === 'FANTASMA'
+              }">
+                <i class="bi" [ngClass]="{
+                  'bi-check-circle': item[6] === 'ESTRELLA',
+                  'bi-exclamation-triangle': item[6] === 'REGULAR',
+                  'bi-x-circle': item[6] === 'FANTASMA'
+                }"></i>
+                {{ item[6] === 'ESTRELLA' ? 'Estrella' : (item[6] === 'REGULAR' ? 'Regular' : 'Fantasma') }}
+              </span>
+            </td>
+          </tr>
+
+          <!-- SIN REGISTROS -->
+          <tr *ngIf="productosFiltrados.length === 0">
+            <td colspan="6" class="sin-registros">
+              <i class="bi bi-inbox fs-1 d-block mb-2 text-muted"></i>
+              <p>No se encontraron productos con los filtros seleccionados.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PIE LIMPIO -->
+    <div class="paginacion-footer" *ngIf="productosFiltrados.length > 0">
+      <span class="paginacion-info">
+        Mostrando <b>{{ productosFiltrados.length }}</b> productos evaluados
+      </span>
+      <div></div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ================================================= -->
+<!-- MODAL FLOTANTE CREATIVO CON TARJETAS SELECCIONABLES -->
+<!-- ================================================= -->
+<div *ngIf="modalLiquidarAbierto" class="modal-backdrop-custom">
+  <div class="modal-card-custom" style="max-width: 550px;">
+    
+    <!-- Cabecera -->
+    <div class="modal-header-custom">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-tags-fill text-danger fs-5"></i>
+        <h5 class="fw-bold m-0 text-dark">Gestión de Liquidación</h5>
+      </div>
+      <button type="button" class="btn-close-custom" (click)="cerrarModalLiquidar()">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <!-- Cuerpo con Diseño de Tarjetas Interactivas -->
+    <div class="modal-body-custom">
+      <label class="form-label text-muted small fw-semibold mb-2">1. SELECCIONA UN CALZADO FANTASMA 👻</label>
+      
+      <!-- Contenedor tipo Grid de Tarjetas -->
+      <div class="tarjetas-fantasma-container mb-3">
+        <div 
+          *ngFor="let f of fantasmasLista" 
+          class="tarjeta-fantasma"
+          [ngClass]="{'seleccionada': productoSeleccionado && productoSeleccionado[0] === f[0]}"
+          (click)="seleccionarProductoFantasma(f)">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <span class="fw-bold text-dark d-block">{{ f[1] }}</span>
+              <small class="text-muted">{{ f[2] }} • Color: {{ f[3] }}</small>
+            </div>
+            <div class="text-end">
+              <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1">
+                S/ {{ f[4] | number:'1.2-2' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input para nuevo precio que aparece al seleccionar -->
+      <div class="mb-2" *ngIf="productoSeleccionado">
+        <label class="form-label text-dark small fw-semibold">2. ESTABLECER NUEVO PRECIO DE REMATE (S/) *</label>
+        <div class="input-group">
+          <span class="input-group-text bg-light fw-bold text-muted">S/</span>
+          <input type="number" class="form-control" [(ngModel)]="nuevoPrecioLiquidar" placeholder="Ej. 49.90" autofocus>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pie (Botones Guardar / Cancelar) -->
+    <div class="modal-footer-custom">
+      <button type="button" class="btn btn-primary px-4" (click)="guardarNuevoPrecio()" [disabled]="!productoSeleccionado">
+        <i class="bi bi-save2 me-1"></i> Guardar Cambios
+      </button>
+      <button type="button" class="btn btn-secondary px-4" (click)="cerrarModalLiquidar()">
+        Cancelar
+      </button>
+    </div>
+
+  </div>
+</div>

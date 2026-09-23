@@ -1,0 +1,134 @@
+import { Routes } from '@angular/router';
+
+import { AdminLayout } from './layout/admin-layout/admin-layout';
+import { Dashboard } from './pages/dashboard/dashboard';
+import { Categorias } from './pages/categorias/categorias';
+import { Colores } from './pages/colores/colores';
+import { Tallas } from './pages/tallas/tallas';
+import { Materiales } from './pages/materiales/materiales';
+import { Productos } from './pages/productos/productos';
+import { Login } from './pages/login/login';
+import { Usuarios } from './pages/usuarios/usuarios';
+import { Clientes } from './pages/clientes/clientes';
+import { Ventas } from './pages/ventas/ventas';
+
+
+import { Reportes } from './pages/reportes/reportes'; 
+import { StockReporte } from './pages/stock-reporte/stock-reporte'; 
+import { VendedoresReporte } from './pages/vendedores-reporte/vendedores-reporte'; 
+import { ClientesFrecuentesReporte } from './pages/clientes-frecuentes-reporte/clientes-frecuentes-reporte';
+import { RotacionReporte } from './pages/rotacion-reporte/rotacion-reporte';
+
+
+import { MisVentas } from './pages/mis-ventas/mis-ventas'; 
+import { StockMultiTalla } from './pages/stock-multitalla/stock-multitalla'; 
+import { ComisionesCiclo } from './pages/comisiones-ciclo/comisiones-ciclo'; 
+import { MisClientes } from './pages/mis-clientes/mis-clientes'; 
+import { MiHistorialComprobantes } from './pages/mi-historial-comprobantes/mi-historial-comprobantes'; // 5to Reporte: Historial de Comprobantes
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    component: Login
+  },
+  {
+    path: '',
+    redirectTo: 'login',
+    pathMatch: 'full'
+  },
+  {
+    path: 'admin',
+    component: AdminLayout,
+    children: [
+      {
+        path: '',
+        redirectTo: 'dashboard',
+        pathMatch: 'full'
+      },
+      {
+        path: 'dashboard',
+        component: Dashboard
+      },
+      {
+        path: 'usuarios',
+        component: Usuarios
+      },
+      {
+        path: 'clientes',
+        component: Clientes
+      },
+      {
+        path: 'categorias',
+        component: Categorias
+      },
+      {
+        path: 'productos',
+        component: Productos
+      },
+      {
+        path: 'colores',
+        component: Colores
+      },
+      {
+        path: 'tallas',
+        component: Tallas
+      },
+      {
+        path: 'materiales',
+        component: Materiales
+      },
+      {
+        path: 'ventas',
+        component: Ventas
+      },
+
+      
+      {
+        path: 'reporte-ventas-fechas',
+        component: Reportes 
+      },
+      {
+        path: 'stock-critico',
+        component: StockReporte 
+      },
+      {
+        path: 'reporte-vendedores',
+        component: VendedoresReporte 
+      },
+      {
+        path: 'reporte-clientes-frecuentes',
+        component: ClientesFrecuentesReporte 
+      },
+      {
+        path: 'reporte-rotacion',
+        component: RotacionReporte 
+      },
+
+     
+      {
+        path: 'mi-resumen-ventas',
+        component: MisVentas 
+      },
+      {
+        path: 'mi-stock-multitalla',
+        component: StockMultiTalla 
+      },
+      {
+        path: 'comisiones-ciclo',
+        component: ComisionesCiclo 
+      },
+      {
+        path: 'mis-clientes-registrados',
+        component: MisClientes 
+      },
+      {
+        path: 'mi-historial-comprobantes',
+        component: MiHistorialComprobantes 
+      }
+    ]
+  },
+  {
+    path: '**',
+    redirectTo: 'admin/dashboard'
+  }
+];

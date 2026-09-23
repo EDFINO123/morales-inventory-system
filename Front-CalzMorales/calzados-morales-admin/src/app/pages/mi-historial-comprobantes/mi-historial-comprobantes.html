@@ -1,0 +1,255 @@
+<div class="pagina-materiales container-fluid py-4">
+
+  <!-- CABECERA PRINCIPAL -->
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+      <h2 class="fw-bold text-dark m-0">Historial de Comprobantes</h2>
+      <p class="text-muted small m-0">Consulta y auditoría de comprobantes para devoluciones o revisiones en tienda</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-light text-secondary border px-3 py-2 rounded-pill fw-semibold shadow-sm">
+        <i class="bi bi-receipt text-primary me-1"></i> Total Comprobantes: {{ listaComprobantes.length }}
+      </span>
+    </div>
+  </div>
+
+  <!-- TARJETA MAESTRA UNIFICADA -->
+  <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+    
+    <!-- Barra de Búsqueda y Pestañas de Estado -->
+    <div class="row mb-4 align-items-center g-3">
+      <div class="col-md-5">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-light border-end-0 text-muted ps-3 rounded-start-pill">
+            <i class="bi bi-search"></i>
+          </span>
+          <input 
+            type="text" 
+            class="form-control bg-light border-start-0 py-2 rounded-end-pill shadow-none" 
+            placeholder="Buscar por serie, cliente o método de pago..."
+            [(ngModel)]="filtroBusqueda"
+            (input)="aplicarFiltros()">
+        </div>
+      </div>
+
+      <div class="col-md-7 d-flex justify-content-md-end gap-2">
+        <div class="btn-group btn-group-sm shadow-sm rounded-pill p-1 bg-light border" role="group">
+          <button type="button" class="btn rounded-pill px-3 fw-semibold border-0" 
+                  [ngClass]="{'btn-primary text-white shadow-sm': filtroEstado === 'TODOS', 'text-secondary': filtroEstado !== 'TODOS'}"
+                  (click)="cambiarFiltroEstado('TODOS')">
+            Todos
+          </button>
+          <button type="button" class="btn rounded-pill px-3 fw-semibold border-0" 
+                  [ngClass]="{'btn-primary text-white shadow-sm': filtroEstado === 'ACTIVO', 'text-secondary': filtroEstado !== 'ACTIVO'}"
+                  (click)="cambiarFiltroEstado('ACTIVO')">
+            Válidos / Activos
+          </button>
+          <button type="button" class="btn rounded-pill px-3 fw-semibold border-0" 
+                  [ngClass]="{'btn-primary text-white shadow-sm': filtroEstado === 'ANULADO', 'text-secondary': filtroEstado !== 'ANULADO'}"
+                  (click)="cambiarFiltroEstado('ANULADO')">
+            Anulados
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de Comprobantes -->
+    <div class="table-responsive">
+      <table class="table align-middle mb-0 text-center table-hover">
+        <thead class="table-light text-secondary border-bottom">
+          <tr>
+            <th class="text-start ps-4 py-3 small fw-bold">Comprobante</th>
+            <th class="text-start py-3 small fw-bold">Cliente</th>
+            <th class="py-3 small fw-bold">Fecha</th>
+            <th class="py-3 small fw-bold">Método de Pago</th>
+            <th class="py-3 small fw-bold">Total (S/.)</th>
+            <th class="py-3 small fw-bold">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let v of comprobantesFiltrados" (click)="verDetalleVenta(v)" class="cursor-pointer" title="Haz clic para ver el detalle de los productos">
+            <td class="text-start ps-4 fw-bold text-dark">
+              <div class="d-flex align-items-center gap-2">
+                <div class="bg-light text-primary border rounded-circle d-flex align-items-center justify-content-center fw-bold small shadow-2xs" style="width: 34px; height: 34px; min-width: 34px;">
+                  <i class="bi bi-file-earmark-text"></i>
+                </div>
+                <div>
+                  <span>{{ v.serieCorrelativo }}</span>
+                  <span class="text-muted small d-block fs-8">{{ v.tipoComprobante }}</span>
+                </div>
+              </div>
+            </td>
+            <td class="text-start fw-semibold text-secondary">{{ v.cliente }}</td>
+            <td class="text-muted small"><i class="bi bi-calendar3 me-1"></i>{{ v.fecha }}</td>
+            <td>
+              <span class="badge bg-light text-dark border px-2 py-1 fw-semibold">
+                <i class="bi bi-wallet2 me-1 text-muted"></i>{{ v.metodoPago }}
+              </span>
+            </td>
+            <td class="fw-bold text-success">S/. {{ v.total | number:'1.2-2' }}</td>
+            <td>
+              <span class="badge px-3 py-1 rounded-pill fw-semibold"
+                    [ngClass]="v.esActivo ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'">
+                {{ v.estadoTexto }}
+              </span>
+            </td>
+          </tr>
+          <tr *ngIf="comprobantesFiltrados.length === 0">
+            <td colspan="6" class="text-center py-5 text-muted">
+              <i class="bi bi-receipt fs-1 d-block mb-2 text-secondary opacity-50"></i>
+              <p class="m-0 fw-semibold">No se encontraron comprobantes registrados.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ========================================== -->
+<!-- MODAL FLOTANTE: DETALLE DE PRODUCTOS       -->
+<!-- ========================================== -->
+<div *ngIf="mostrarModalDetalle" class="modal fade show d-block" tabindex="-1" style="background-color: rgba(15, 23, 42, 0.65); backdrop-filter: blur(5px);">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow-lg rounded-5 overflow-hidden">
+      
+      <!-- Cabecera del Modal -->
+      <div class="modal-header bg-white px-4 pt-4 pb-3 border-bottom-0 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-3">
+          <div class="bg-primary-subtle text-primary rounded-4 d-flex align-items-center justify-content-center fw-bold fs-4 shadow-2xs" style="width: 50px; height: 50px;">
+            <i class="bi bi-receipt"></i>
+          </div>
+          <div>
+            <span class="text-uppercase text-muted fs-8 fw-bold tracking-wider d-block">Comprobante de Venta</span>
+            <h4 class="fw-bold text-dark m-0">{{ ventaSeleccionada?.serieCorrelativo }}</h4>
+          </div>
+        </div>
+        <button type="button" class="btn-close shadow-none" (click)="cerrarModalDetalle()"></button>
+      </div>
+
+      <!-- Información General de la Venta -->
+      <div class="px-4 pb-3 bg-white">
+        <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+          <span class="badge bg-light text-secondary border px-3 py-2 rounded-pill fw-semibold small">
+            <i class="bi bi-person-fill text-primary me-1"></i> Cliente: <strong class="text-dark">{{ ventaSeleccionada?.cliente }}</strong>
+          </span>
+          <span class="badge bg-light text-secondary border px-3 py-2 rounded-pill fw-semibold small">
+            <i class="bi bi-calendar-event me-1"></i> Fecha: <strong class="text-dark">{{ ventaSeleccionada?.fecha }}</strong>
+          </span>
+          <span class="badge bg-light text-secondary border px-3 py-2 rounded-pill fw-semibold small">
+            <i class="bi bi-wallet2 me-1"></i> Pago: <strong class="text-dark">{{ ventaSeleccionada?.metodoPago }}</strong>
+          </span>
+        </div>
+      </div>
+
+      <!-- Cuerpo del Modal (Tabla de Productos) -->
+      <div class="modal-body px-4 py-2 bg-white">
+        
+        <div *ngIf="cargandoDetalle" class="text-center py-4">
+          <div class="spinner-border text-primary spinner-border-sm" role="status"></div>
+          <span class="ms-2 text-muted small">Cargando productos del ticket...</span>
+        </div>
+
+        <div *ngIf="!cargandoDetalle" class="table-responsive rounded-4 border overflow-hidden mb-3">
+          <table class="table align-middle mb-0 text-center">
+            <thead class="table-light text-secondary border-bottom small">
+              <tr>
+                <th class="text-start ps-3 py-3">PRODUCTO</th>
+                <th class="py-3">TALLA</th>
+                <th class="py-3">COLOR</th>
+                <th class="py-3">CANT.</th>
+                <th class="py-3">P. UNITARIO</th>
+                <th class="text-end pe-3 py-3">SUBTOTAL</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of detalleProductos">
+                <td class="text-start ps-3 fw-bold text-dark py-3">{{ item.producto }}</td>
+                <td><span class="badge bg-light text-dark border px-2 py-1">{{ item.talla }}</span></td>
+                <td><span class="text-muted small">{{ item.color }}</span></td>
+                <td><span class="fw-bold text-dark">{{ item.cantidad }}</span></td>
+                <td class="text-muted small">S/. {{ item.precioUnitario | number:'1.2-2' }}</td>
+                <td class="text-end pe-3 fw-bold text-success">S/. {{ item.subtotal | number:'1.2-2' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Bloque Total del Ticket Estilizado -->
+        <div class="p-3 rounded-4 bg-light d-flex justify-content-between align-items-center mb-2">
+          <span class="text-muted fw-bold small text-uppercase">Monto Total a Pagar</span>
+          <h3 class="fw-bold text-success m-0">S/. {{ ventaSeleccionada?.total | number:'1.2-2' }}</h3>
+        </div>
+
+      </div>
+
+      <!-- Pie del Modal con Formularios y Banners Integrados (Sin alertas feas) -->
+      <div class="modal-header bg-white px-4 py-3 border-top-0 d-flex flex-column gap-2">
+        
+        <!-- MODO ANULACIÓN ACTIVO (Tarjeta elegante con banners limpios) -->
+        <div *ngIf="modoAnulacion" class="w-100 bg-light p-4 rounded-4 shadow-sm border border-danger-subtle">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <div class="bg-danger-subtle text-danger rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; min-width: 28px;">
+              <i class="bi bi-exclamation-triangle-fill small"></i>
+            </div>
+            <h6 class="fw-bold text-danger m-0">Motivo de Anulación Obligatorio</h6>
+          </div>
+          <p class="text-muted small mb-3">Esta acción devolverá los productos al stock de la tienda y dejará constancia en la auditoría.</p>
+          
+          <!-- BANNER DE ALERTA DE ERROR -->
+          <div *ngIf="mensajeAlerta" class="alert alert-danger py-2 px-3 small rounded-3 mb-3 d-flex align-items-center gap-2 border-0 bg-danger text-white shadow-2xs">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            <span>{{ mensajeAlerta }}</span>
+          </div>
+
+          <!-- BANNER DE ALERTA DE ÉXITO -->
+          <div *ngIf="mensajeExito" class="alert alert-success py-2 px-3 small rounded-3 mb-3 d-flex align-items-center gap-2 border-0 bg-success text-white shadow-2xs">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>{{ mensajeExito }}</span>
+          </div>
+
+          <div class="form-floating mb-3" *ngIf="!mensajeExito">
+            <input type="text" class="form-control rounded-3 shadow-none border-secondary-subtle" id="floatingMotivo" placeholder="Ej: Devolución por talla..." [(ngModel)]="motivoAnulacion">
+            <label for="floatingMotivo" class="text-muted small">Escriba el motivo detallado...</label>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2" *ngIf="!mensajeExito">
+            <button type="button" class="btn btn-light text-secondary border px-4 rounded-pill fw-semibold btn-sm shadow-2xs" (click)="cancelarAnulacion()">
+              Cancelar
+            </button>
+            <button type="button" class="btn btn-danger px-4 rounded-pill fw-semibold btn-sm shadow-2xs" (click)="confirmarAnulacion()">
+              <i class="bi bi-check-circle me-1"></i> Confirmar Anulación
+            </button>
+          </div>
+        </div>
+
+        <!-- PIE NORMAL (Si no está escribiendo el motivo) -->
+        <div *ngIf="!modoAnulacion" class="d-flex justify-content-between align-items-center w-100">
+          
+          <!-- Botón de anulación (Solo si está registrado) -->
+          <button *ngIf="ventaSeleccionada?.esActivo" 
+                  type="button" 
+                  class="btn btn-outline-danger px-3 rounded-pill fw-semibold btn-sm shadow-2xs d-flex align-items-center gap-1" 
+                  (click)="activarFormAnulacion()">
+            <i class="bi bi-x-circle"></i> Solicitar Anulación
+          </button>
+
+          <div *ngIf="!ventaSeleccionada?.esActivo"></div>
+
+          <div class="d-flex gap-2 ms-auto">
+            <button type="button" class="btn btn-primary px-4 rounded-pill fw-semibold btn-sm shadow-2xs d-flex align-items-center gap-1" (click)="generarTicketPDF()">
+              <i class="bi bi-file-earmark-pdf"></i> Descargar PDF
+            </button>
+            <button type="button" class="btn btn-light text-secondary border px-4 rounded-pill fw-semibold shadow-2xs" (click)="cerrarModalDetalle()">
+              Cerrar
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>

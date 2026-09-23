@@ -1,0 +1,39 @@
+.pagina-materiales {
+  padding: 1.5rem;
+  background-color: #f8fafc;
+  min-height: 100vh;
+}
+
+/* Tarjetas y Contenedores */
+.card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -4px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Caja de Iconos */
+.icon-box {
+  background-color: #eff6ff;
+  color: #3b82f6;
+}
+
+/* Tipografía de Encabezados */
+h2 {
+  letter-spacing: -0.025em;
+}
+
+/* Botones */
+.btn-success {
+  background-color: #10b981;
+  border-color: #10b981;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.btn-success:hover {
+  background-color: #059669;
+  border-color: #059669;
+  transform: translateY(-1px);
+}

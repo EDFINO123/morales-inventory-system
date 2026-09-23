@@ -1,0 +1,133 @@
+<div class="pagina-materiales">
+
+  <!-- CABECERA DE PÁGINA -->
+  <div class="encabezado">
+    <div>
+      <h2>Clientes Frecuentes y Consumo Promedio</h2>
+      <p class="subtitulo">Identificación del top de compradores, gasto promedio por visita y fidelización</p>
+    </div>
+
+    <button 
+      type="button" 
+      class="btn btn-success" 
+      [disabled]="cargandoExcel || clientesLista.length === 0"
+      (click)="descargarExcel()">
+      <span *ngIf="cargandoExcel" class="spinner-border spinner-border-sm me-2"></span>
+      <i *ngIf="!cargandoExcel" class="bi bi-file-earmark-excel me-1"></i>
+      {{ cargandoExcel ? 'Exportando...' : 'Exportar a Excel' }}
+    </button>
+  </div>
+
+  <!-- TARJETA VIP DESTACADA -->
+  <div *ngIf="mejorCliente && clientesLista.length > 0" class="card border-0 shadow-sm p-4 rounded-4 mb-4 text-white podio-card">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <div class="fs-1 bg-white bg-opacity-25 p-3 rounded-circle text-center" style="width: 70px; height: 70px; display: flex; align-items: center; justify-content: center;">
+          ⭐
+        </div>
+        <div>
+          <span class="badge bg-warning text-dark fw-bold mb-1">Cliente VIP Principal</span>
+          <h3 class="fw-bold m-0">{{ mejorCliente[1] }}</h3>
+          <span class="opacity-75 small">Doc: {{ mejorCliente[2] }} • {{ mejorCliente[3] }} {{ toNum(mejorCliente[3]) === 1 ? 'visita' : 'visitas' }} registradas</span>
+        </div>
+      </div>
+      <div class="text-md-end bg-white bg-opacity-10 p-3 rounded-3">
+        <span class="small d-block opacity-75">INVERSIÓN TOTAL</span>
+        <h3 class="fw-bold m-0 text-warning">S/ {{ mejorCliente[4] | number:'1.2-2' }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILTROS RÁPIDOS SUPERIORES -->
+  <div class="d-flex gap-2 mb-4">
+    <button type="button" class="btn btn-sm" [ngClass]="filtroTipo === 'TODOS' ? 'btn-primary' : 'btn-secondary'" (click)="filtrarTipo('TODOS')">
+      Todos <span class="badge bg-light text-dark ms-1">{{ clientesLista.length }}</span>
+    </button>
+    <button type="button" class="btn btn-sm" [ngClass]="filtroTipo === 'VIP' ? 'btn-success' : 'btn-secondary'" (click)="filtrarTipo('VIP')">
+      🌟 Clientes VIP (3+ visitas)
+    </button>
+    <button type="button" class="btn btn-sm" [ngClass]="filtroTipo === 'JURIDICO' ? 'btn-warning text-dark' : 'btn-secondary'" (click)="filtrarTipo('JURIDICO')">
+      🏢 Empresas / Jurídicos (RUC)
+    </button>
+  </div>
+
+  <!-- LISTA CARD (TABLA) -->
+  <div class="lista-card">
+
+    <div class="lista-header">
+      <div>
+        <h3>Ranking de Compradores</h3>
+        <span class="subtitulo">Ideal para campañas de marketing y descuentos especiales</span>
+      </div>
+      <div class="buscador-container">
+        <i class="bi bi-search"></i>
+        <input 
+          type="text" 
+          class="form-control buscador-input" 
+          placeholder="Buscar por cliente o documento..." 
+          [(ngModel)]="textoFiltro">
+        <button *ngIf="textoFiltro" class="btn-limpiar-busqueda" (click)="textoFiltro = ''">
+          <i class="bi bi-x"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- CARGANDO -->
+    <div *ngIf="cargandoDatos" class="cargando">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-2 text-muted">Cargando base de clientes...</p>
+    </div>
+
+    <!-- TABLA DE DATOS -->
+    <div *ngIf="!cargandoDatos" class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="ps-4">Cliente / Razón Social</th>
+            <th>Documento</th>
+            <th class="text-center">Visitas</th>
+            <th class="text-end">Total Gastado</th>
+            <th class="text-end">Consumo Promedio</th>
+            <th class="text-center pe-4">Última Compra</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of clientesFiltrados">
+            <td class="ps-4 fw-bold text-dark">
+              <i class="bi bi-building-fill text-primary me-2 fs-5" *ngIf="item[2]?.length === 11" title="Persona Jurídica (Empresa)"></i>
+              <i class="bi bi-person-fill-check text-success me-2 fs-5" *ngIf="item[2]?.length !== 11" title="Persona Natural"></i>
+              {{ item[1] }}
+            </td>
+            <td><span class="badge bg-light text-dark border">{{ item[2] }}</span></td>
+            
+            <td class="text-center fw-semibold">
+              {{ item[3] }} {{ toNum(item[3]) === 1 ? 'visita' : 'visitas' }}
+            </td>
+
+            <td class="text-end fw-bold text-success">S/ {{ item[4] | number:'1.2-2' }}</td>
+            <td class="text-end fw-bold text-primary">S/ {{ item[5] | number:'1.2-2' }}</td>
+            <td class="text-center pe-4 text-muted small">{{ formatearFecha(item[6]) }}</td>
+          </tr>
+
+          <!-- SIN REGISTROS -->
+          <tr *ngIf="clientesFiltrados.length === 0">
+            <td colspan="6" class="sin-registros">
+              <i class="bi bi-inbox fs-1 d-block mb-2 text-muted"></i>
+              <p>No se encontraron registros de clientes frecuentes con este filtro.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PIE LIMPIO -->
+    <div class="paginacion-footer" *ngIf="clientesFiltrados.length > 0">
+      <span class="paginacion-info">
+        Mostrando <b>{{ clientesFiltrados.length }}</b> clientes analizados
+      </span>
+      <div></div>
+    </div>
+
+  </div>
+
+</div>

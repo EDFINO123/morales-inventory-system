@@ -1,0 +1,197 @@
+<div class="pagina-materiales container-fluid py-4">
+
+  <!-- CABECERA PRINCIPAL -->
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div>
+      <h2 class="fw-bold text-dark m-0">Consulta Rápida de Stock Multi-Talla</h2>
+      <p class="text-muted small m-0">Matriz dinámica de disponibilidad en tiempo real por modelo y talla</p>
+    </div>
+    <div>
+      <button type="button" class="btn btn-success px-4 py-2 rounded-3 shadow-sm fw-semibold" (click)="descargarExcel()">
+        <i class="bi bi-file-earmark-excel me-2"></i> Exportar Matriz a Excel
+      </button>
+    </div>
+  </div>
+
+  <!-- TARJETAS DE RESUMEN (KPIs) -->
+  <div class="row g-3 mb-4">
+    <div class="col-xl-4 col-md-6">
+      <div class="card border-0 shadow-sm p-3 bg-white rounded-4 border-start border-primary border-4">
+        <span class="text-muted small fw-bold text-uppercase d-block mb-1">Modelos Registrados</span>
+        <h3 class="fw-bold text-primary m-0">{{ stockFiltrado.length }}</h3>
+      </div>
+    </div>
+    <div class="col-xl-4 col-md-6">
+      <div class="card border-0 shadow-sm p-3 bg-white rounded-4 border-start border-success border-4">
+        <span class="text-muted small fw-bold text-uppercase d-block mb-1">Modelos con Stock</span>
+        <h3 class="fw-bold text-success m-0">{{ stockConDisponibilidad }}</h3>
+      </div>
+    </div>
+    <div class="col-xl-4 col-md-6">
+      <div class="card border-0 shadow-sm p-3 bg-white rounded-4 border-start border-danger border-4">
+        <span class="text-muted small fw-bold text-uppercase d-block mb-1">Tallas Agotadas (Stock 0)</span>
+        <h3 class="fw-bold text-danger m-0">{{ totalTallasAgotadas }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL DE BUSQUEDA Y FILTRO RÁPIDO -->
+  <div class="card shadow-sm border-0 mb-4 rounded-4 p-3 bg-white">
+    <div class="row g-3 align-items-center">
+      <div class="col-md-8">
+        <div class="buscador-container position-relative">
+          <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
+          <input 
+            type="text" 
+            class="form-control buscador-input ps-5 pe-5 py-2 rounded-3 border-light bg-light" 
+            placeholder="Escribe para filtrar por modelo de calzado, categoría o color..." 
+            [(ngModel)]="busqueda">
+          <button *ngIf="busqueda" class="btn-limpiar-busqueda position-absolute top-50 end-0 translate-middle-y me-3 border-0 bg-transparent text-muted" (click)="busqueda = ''" title="Limpiar búsqueda">
+            <i class="bi bi-x-circle-fill fs-5"></i>
+          </button>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <!-- El select usa siempre todasLasTallas para que nunca desaparezcan las opciones -->
+        <select class="form-select py-2 rounded-3 border-light bg-light fw-semibold text-secondary" [(ngModel)]="tallaSeleccionadaFiltro">
+          <option value="">🔍 Filtrar por Talla Específica (Ver todas)</option>
+          <option *ngFor="let t of todasLasTallas" [value]="t">Ver exclusivamente Talla {{ t }}</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLA MATRICIAL DE STOCK -->
+  <div class="lista-card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+    
+    <div class="p-4 border-bottom d-flex justify-content-between align-items-center bg-white flex-wrap gap-2">
+      <div>
+        <h3 class="m-0 fs-6 fw-bold text-dark text-uppercase tracking-wider">Disponibilidad en Almacén</h3>
+        <span class="text-muted small">💡 Consejo: Haz clic en cualquier fila para ver la foto y detalles del calzado.</span>
+      </div>
+      <span class="badge bg-light text-secondary border px-3 py-2 rounded-pill fw-semibold">
+        Mostrando {{ stockFiltrado.length }} resultados
+      </span>
+    </div>
+
+    <!-- ESTADO CARGANDO -->
+    <div *ngIf="cargando" class="cargando py-5 text-center">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-muted mt-2">Cargando matriz de tallas...</p>
+    </div>
+
+    <!-- TABLA DE DATOS -->
+    <div *ngIf="!cargando" class="table-responsive">
+      <table class="table align-middle mb-0 text-center table-hover custom-matrix-table">
+        <thead class="table-light text-secondary border-bottom">
+          <tr>
+            <th class="text-start ps-4 py-3 sticky-col fw-bold text-uppercase small">Modelo de Calzado</th>
+            <th class="text-start py-3 fw-bold text-uppercase small">Categoría</th>
+            <th class="text-start py-3 fw-bold text-uppercase small">Color</th>
+            <!-- Se dibujan las columnas según tallasAMostrar (dinámico al filtrar) -->
+            <th class="py-3 fw-bold text-uppercase small" *ngFor="let t of tallasAMostrar">{{ t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let s of stockFiltrado" (click)="abrirModalDetalle(s)" class="fila-interactiva" title="Haz clic para ver foto">
+            <td class="text-start ps-4 fw-semibold text-dark py-3 sticky-col">
+              <div class="d-flex align-items-center justify-content-between pe-3">
+                <div class="d-flex align-items-center gap-2">
+                  <div class="icon-box bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 35px; height: 35px;">
+                    <i class="bi bi-box-seam"></i>
+                  </div>
+                  <span>{{ s[1] }}</span>
+                </div>
+                <i class="bi bi-eye text-primary opacity-70 fs-6 icono-ver-foto" title="Ver foto"></i>
+              </div>
+            </td>
+            <td class="text-start text-secondary">
+              <span class="badge bg-secondary-subtle text-dark border px-2 py-1">{{ s[2] }}</span>
+            </td>
+            <td class="text-start">
+              <span class="badge bg-light text-dark border px-2 py-1">{{ s[3] }}</span>
+            </td>
+            
+           <td *ngFor="let t of tallasAMostrar">
+  <!-- 1. Si el stock es NULL, no existe registro -> Guion -->
+  <span *ngIf="getStockTalla(s, t) === null" class="text-muted fw-light opacity-25">-</span>
+  
+  <!-- 2. Si el stock es 0, ES REALMENTE UN PRODUCTO AGOTADO -->
+  <span *ngIf="getStockTalla(s, t) !== null && +getStockTalla(s, t) === 0" 
+        class="badge bg-danger-subtle text-danger fw-semibold px-2 py-1 rounded-2 small">
+    Agotado
+  </span>
+  
+  <!-- 3. Stock bajo (1 o 2 unidades) -->
+  <span *ngIf="getStockTalla(s, t) !== null && +getStockTalla(s, t) > 0 && +getStockTalla(s, t) <= 2" 
+        class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-bold px-2 py-1 rounded-2">
+    ⚠️ {{ getStockTalla(s, t) }}
+  </span>
+
+  <!-- 4. Stock Normal (> 2 unidades) -->
+  <span *ngIf="getStockTalla(s, t) !== null && +getStockTalla(s, t) > 2" 
+        class="badge bg-success-subtle text-success fw-bold px-2 py-1 rounded-2">
+    {{ getStockTalla(s, t) }}
+  </span>
+</td>
+          </tr>
+
+          <!-- SIN REGISTROS -->
+          <tr *ngIf="stockFiltrado.length === 0">
+            <td [attr.colspan]="3 + tallasAMostrar.length" class="text-center py-5 text-muted">
+              <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary opacity-50"></i>
+              <p class="m-0 fw-semibold">No se encontraron modelos de calzado con los criterios de búsqueda.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PIE DE TABLA -->
+    <div class="paginacion-footer p-3 px-4 bg-light border-top d-flex justify-content-between align-items-center">
+      <span class="paginacion-info text-muted small">
+        Total de modelos analizados: <b>{{ stockFiltrado.length }}</b>
+      </span>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- MODAL DE DETALLE / FOTO DE CALZADO -->
+<div class="modal fade show" tabindex="-1" style="display: block; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);" *ngIf="productoSeleccionado">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden bg-white">
+      
+      <div class="modal-header px-4 py-3 border-bottom d-flex align-items-center justify-content-between bg-white">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-image text-primary fs-5"></i>
+          <h5 class="modal-title fw-bold text-dark fs-6 m-0">Fotografía del Modelo</h5>
+        </div>
+        <button type="button" class="btn-close shadow-none" (click)="cerrarModal()"></button>
+      </div>
+
+      <div class="modal-body p-4 text-center bg-white">
+        <h4 class="fw-bold text-dark mb-1 fs-5">{{ productoSeleccionado.nombre }}</h4>
+        <p class="text-muted small mb-4">
+          Categoría: <span class="fw-semibold text-secondary">{{ productoSeleccionado.categoria }}</span> | 
+          Color: <span class="fw-semibold text-secondary">{{ productoSeleccionado.color }}</span>
+        </p>
+
+        <div class="img-container bg-light rounded-4 p-3 d-flex align-items-center justify-content-center mx-auto shadow-inner" style="height: 240px; border: 2px dashed #e2e8f0; max-width: 90%;">
+          <div *ngIf="cargandoImagen" class="spinner-border text-primary" role="status"></div>
+          <img *ngIf="!cargandoImagen && imagenProductoModal" [src]="imagenProductoModal" class="img-fluid rounded-3 h-100 object-fit-contain shadow-sm" alt="Calzado">
+          <div *ngIf="!cargandoImagen && !imagenProductoModal" class="text-muted small">
+            <i class="bi bi-image fs-1 d-block mb-2 text-secondary opacity-50"></i>
+            <span class="fw-semibold text-secondary">Sin imagen registrada para este modelo</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer px-4 py-3 border-top bg-white d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-secondary px-4 py-2 rounded-3 fw-semibold shadow-sm" (click)="cerrarModal()">Cerrar</button>
+      </div>
+
+    </div>
+  </div>
+</div>

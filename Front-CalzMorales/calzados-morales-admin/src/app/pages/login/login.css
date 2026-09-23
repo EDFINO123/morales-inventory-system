@@ -1,0 +1,145 @@
+.login-page {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px 32px;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* LOGO Y MARCA */
+.logo-login {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.logo-icono {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(37, 99, 235, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  color: #2563eb;
+  box-shadow: 0 8px 16px rgba(37, 99, 235, 0.15);
+}
+
+.logo-icono svg {
+  display: block;
+  fill: currentColor;
+}
+
+.logo-login h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.brand-subtitle {
+  color: #2563eb;
+}
+
+.logo-login p {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+/* FORMULARIO E INPUTS */
+.form-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 6px;
+}
+
+.input-group-text {
+  min-height: 46px;
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+  color: #64748b;
+  border-top-left-radius: 10px;
+  border-bottom-left-radius: 10px;
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+.form-control {
+  min-height: 46px;
+  border-color: #cbd5e1;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.form-control:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.btn-eye-toggle {
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-left: none;
+  color: #64748b;
+  padding-left: 14px;
+  padding-right: 14px;
+  border-top-right-radius: 10px;
+  border-bottom-right-radius: 10px;
+  transition: all 0.2s ease;
+}
+
+.btn-eye-toggle:hover {
+  background-color: #f1f5f9;
+  color: #2563eb;
+}
+
+/* ALERTA */
+.alert-danger {
+  font-size: 13px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background-color: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+  margin-bottom: 20px;
+}
+
+/* BOTÓN DE INGRESAR */
+.btn-login {
+  min-height: 48px;
+  font-weight: 600;
+  font-size: 15px;
+  border-radius: 10px;
+  background-color: #2563eb;
+  border: none;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  transition: all 0.2s ease;
+}
+
+.btn-login:hover:not(:disabled) {
+  background-color: #1d4ed8;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+}
+
+.btn-login:disabled {
+  background-color: #93c5fd;
+  opacity: 0.8;
+}

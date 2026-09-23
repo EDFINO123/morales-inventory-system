@@ -1,0 +1,210 @@
+<div class="pagina-usuarios">
+
+  <!-- CABECERA -->
+  <div class="encabezado">
+    <div>
+      <h2>Usuarios</h2>
+      <p class="subtitulo">Administración de usuarios del sistema</p>
+    </div>
+
+    <!-- Oculto para roles sin permisos de edición/creación -->
+    <button *ngIf="esPermitidoCRUD" type="button" class="btn btn-primary" (click)="nuevoUsuario()">
+      <i class="bi bi-person-plus"></i> Nuevo Usuario
+    </button>
+  </div>
+
+  <!-- MODAL EMERGENTE -->
+  <div *ngIf="mostrarFormulario && esPermitidoCRUD" class="modal-backdrop" (click)="cerrarFormulario()">
+    <div class="modal-contenido" (click)="$event.stopPropagation()">
+      
+      <div class="modal-header-custom">
+        <h5>
+          <i class="bi" [ngClass]="editando ? 'bi-pencil-square' : 'bi-person-plus'"></i>
+          {{ editando ? 'Editar Usuario' : 'Nuevo Usuario' }}
+        </h5>
+        <button type="button" class="btn-cerrar-modal" (click)="cerrarFormulario()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="modal-body-custom">
+        <div class="row g-3">
+          <!-- NOMBRE -->
+          <div class="col-md-6">
+            <label class="form-label">Nombre completo *</label>
+            <input 
+              type="text" 
+              class="form-control" 
+              [(ngModel)]="usuarioActual.nombre" 
+              (keypress)="validarSoloLetras($event)"
+              placeholder="Ejemplo: Carlos Mendoza">
+          </div>
+
+          <!-- USUARIO -->
+          <div class="col-md-6">
+            <label class="form-label">Usuario *</label>
+            <input 
+              type="text" 
+              class="form-control" 
+              [(ngModel)]="usuarioActual.usuario" 
+              [disabled]="editando" 
+              placeholder="Ejemplo: cmendoza">
+            <small *ngIf="editando" class="text-muted d-block mt-1">
+              El nombre de usuario no se puede modificar.
+            </small>
+          </div>
+
+          <!-- CONTRASEÑA -->
+          <div class="col-md-6">
+            <label class="form-label">
+              Contraseña <span *ngIf="!editando">*</span>
+            </label>
+            <div class="input-group">
+              <input 
+                [type]="mostrarClave ? 'text' : 'password'" 
+                class="form-control" 
+                [(ngModel)]="usuarioActual.clave" 
+                [placeholder]="editando ? 'Dejar vacío para conservar la actual' : 'Ingrese contraseña'">
+              <button 
+                type="button" 
+                class="btn btn-outline-secondary" 
+                (click)="toggleMostrarClave()">
+                <i class="bi" [ngClass]="mostrarClave ? 'bi-eye-slash' : 'bi-eye'"></i>
+              </button>
+            </div>
+            <small *ngIf="editando" class="text-muted d-block mt-1">
+              Solo escribe si deseas cambiar la contraseña.
+            </small>
+          </div>
+
+          <!-- ROL -->
+          <div class="col-md-6">
+            <label class="form-label">Rol *</label>
+            <select class="form-select" [(ngModel)]="idRolSeleccionado">
+              <option [ngValue]="null">Seleccione un rol</option>
+              <option *ngFor="let rol of roles" [ngValue]="rol.id_rol">
+                {{ rol.nombre }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="botones-formulario">
+          <button type="button" class="btn btn-primary" (click)="guardar()">
+            <i class="bi bi-floppy"></i> {{ editando ? 'Actualizar' : 'Guardar' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="cerrarFormulario()">
+            Cancelar
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- LISTA DE USUARIOS -->
+  <div class="lista-card">
+    
+    <!-- CABECERA DE TABLA CON BUSCADOR -->
+    <div class="lista-header">
+      <h3>Lista de Usuarios</h3>
+      <div class="buscador-container">
+        <i class="bi bi-search"></i>
+        <input 
+          type="text" 
+          class="form-control buscador-input" 
+          placeholder="Buscar por nombre o usuario..." 
+          [(ngModel)]="busqueda"
+          (ngModelChange)="paginaActual = 1">
+      </div>
+    </div>
+
+    <div *ngIf="cargando" class="cargando">
+      <div class="spinner-border text-primary"></div>
+      <p>Cargando usuarios...</p>
+    </div>
+
+    <div *ngIf="!cargando" class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Usuario</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th *ngIf="esPermitidoCRUD">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let usuario of usuariosPaginados">
+            <td>{{ usuario.id_usuario }}</td>
+            <td><strong>{{ usuario.nombre }}</strong></td>
+            <td>
+              <i class="bi bi-person-circle me-1 text-secondary"></i>
+              {{ usuario.usuario }}
+            </td>
+            <td>
+              <span class="badge badge-rol">
+                {{ usuario.rol?.nombre || 'Sin rol' }}
+              </span>
+            </td>
+            <td>
+              <span *ngIf="usuario.estado" class="badge badge-activo">Activo</span>
+              <span *ngIf="!usuario.estado" class="badge badge-inactivo">Inactivo</span>
+            </td>
+            
+            <!-- Acciones ocultas para Vendedor -->
+            <td *ngIf="esPermitidoCRUD" class="acciones">
+              <button 
+                *ngIf="usuario.estado" 
+                type="button" 
+                class="btn btn-outline-primary btn-sm" 
+                (click)="editarUsuario(usuario)">
+                <i class="bi bi-pencil-square"></i> Editar
+              </button>
+
+              <button 
+                type="button" 
+                class="btn btn-sm" 
+                [ngClass]="usuario.estado ? 'btn-outline-danger' : 'btn-outline-success'" 
+                (click)="cambiarEstado(usuario)">
+                <i class="bi bi-power"></i> {{ usuario.estado ? 'Desactivar' : 'Activar' }}
+              </button>
+            </td>
+          </tr>
+
+          <tr *ngIf="usuariosPaginados.length === 0">
+            <td [attr.colspan]="esPermitidoCRUD ? 6 : 5" class="sin-registros">
+              <i class="bi bi-people"></i>
+              <p>No se encontraron usuarios.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- CONTROLES DE PAGINACIÓN -->
+    <div *ngIf="!cargando && usuariosFiltrados.length > 0" class="paginacion-footer">
+      <span class="paginacion-info">
+        Página {{ paginaActual }} de {{ totalPaginas }} ({{ usuariosFiltrados.length }} usuarios en total)
+      </span>
+      <div class="paginacion-botones">
+        <button 
+          class="btn btn-sm btn-outline-secondary" 
+          [disabled]="paginaActual === 1"
+          (click)="cambiarPagina(paginaActual - 1)">
+          <i class="bi bi-chevron-left"></i> Anterior
+        </button>
+        <button 
+          class="btn btn-sm btn-outline-secondary" 
+          [disabled]="paginaActual === totalPaginas"
+          (click)="cambiarPagina(paginaActual + 1)">
+          Siguiente <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+</div>

@@ -1,0 +1,528 @@
+<div class="pagina-productos">
+
+  <!-- CABECERA -->
+  <div class="encabezado">
+    <div>
+      <h2>Productos</h2>
+      <p class="subtitulo">Administración del catálogo de productos e inventario</p>
+    </div>
+
+    <!-- BOTONES DE ACCIÓN SUPERIOR CON POP-UP DE EXPORTACIÓN -->
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+      
+      <button 
+        type="button" 
+        class="btn btn-success" 
+        [disabled]="cargandoExcel"
+        (click)="abrirModalExportar('excel')">
+        <span *ngIf="cargandoExcel" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+        <i *ngIf="!cargandoExcel" class="bi bi-file-earmark-excel me-1"></i> 
+        {{ cargandoExcel ? 'Exportando...' : 'Exportar Excel...' }}
+      </button>
+
+      <button 
+        type="button" 
+        class="btn btn-danger" 
+        [disabled]="cargandoPdf"
+        (click)="abrirModalExportar('pdf')">
+        <span *ngIf="cargandoPdf" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+        <i *ngIf="!cargandoPdf" class="bi bi-file-earmark-pdf me-1"></i> 
+        {{ cargandoPdf ? 'Generando...' : 'Exportar PDF...' }}
+      </button>
+
+      <!-- BOTÓN NUEVO PRODUCTO: SOLO VISIBLE PARA ADMINISTRADOR -->
+      <button *ngIf="esAdministrador" type="button" class="btn btn-primary" (click)="nuevoProducto()">
+        <i class="bi bi-plus-circle me-1"></i> Nuevo Producto
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL / POP-UP DE EXPORTACIÓN AVANZADA     -->
+  <!-- ========================================== -->
+  <div *ngIf="mostrarModalExportar" class="modal-backdrop" (click)="cerrarModalExportar()">
+    <div class="modal-contenido modal-producto-card shadow-lg" (click)="$event.stopPropagation()" style="max-width: 650px;">
+      
+      <div class="modal-header-custom border-bottom pb-3 mb-3">
+        <h5 class="m-0 fw-bold">
+          <i class="bi bi-download me-2 text-primary"></i> 
+          Exportar Catálogo ({{ tipoExportacionPendiente.toUpperCase() }})
+        </h5>
+        <button type="button" class="btn-cerrar-modal" (click)="cerrarModalExportar()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="modal-body-custom px-2">
+        
+        <!-- 1. FILTRAR POR CATEGORÍA -->
+        <div class="mb-4">
+          <label class="form-label fw-semibold text-dark mb-2">
+            <i class="bi bi-funnel me-1 text-secondary"></i> 1. Filtrar por Categoría
+          </label>
+          <select class="form-select form-select-lg fs-6" [(ngModel)]="idCategoriaFiltroExport">
+            <option [ngValue]="null">Todas las categorías (con productos)</option>
+            <option *ngFor="let cat of categoriasConProductos" [ngValue]="cat.id_categoria">
+              {{ cat.nombre }}
+            </option>
+          </select>
+        </div>
+
+        <!-- 2. SELECCIÓN DE PRODUCTOS -->
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <label class="form-label fw-semibold text-dark m-0">
+              <i class="bi bi-check2-square me-1 text-secondary"></i> 2. Selecciona los productos a incluir
+            </label>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-bold">
+              {{ idsSeleccionadosArray.length }} productos seleccionados
+            </span>
+          </div>
+          <small class="text-muted d-block mb-2">Es obligatorio mantener al menos un producto marcado.</small>
+          
+          <div class="table-responsive border rounded-3 bg-white shadow-sm" style="max-height: 240px; overflow-y: auto;">
+            <table class="table table-hover table-sm align-middle m-0">
+              <thead class="table-light sticky-top shadow-sm">
+                <tr>
+                  <th style="width: 45px; text-align: center;" class="py-2">
+                    <input type="checkbox" class="form-check-input" (change)="seleccionarTodosCheckboxesModal($event)" title="Marcar/Desmarcar todos visibles">
+                  </th>
+                  <th class="py-2">Producto</th>
+                  <th class="py-2">Categoría</th>
+                  <th class="py-2 text-end pe-3">Precio</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let prod of productosParaExportarModal">
+                  <td class="text-center">
+                    <input type="checkbox" class="form-check-input" [(ngModel)]="productosSeleccionadosIds[prod.id_producto!]">
+                  </td>
+                  <td><strong>{{ prod.nombre }}</strong></td>
+                  <td><span class="badge bg-light text-dark border">{{ prod.categoria?.nombre }}</span></td>
+                  <td class="text-end pe-3 fw-semibold text-primary">S/ {{ prod.precio | number:'1.2-2' }}</td>
+                </tr>
+                <tr *ngIf="productosParaExportarModal.length === 0">
+                  <td colspan="4" class="text-center text-muted py-4">
+                    <i class="bi bi-inbox fs-4 d-block mb-1"></i> No hay productos en esta categoría.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ALERTA VISUAL ESTILIZADA SI NO HAY NADA SELECCIONADO -->
+        <div *ngIf="idsSeleccionadosArray.length === 0" class="alert alert-danger d-flex align-items-center p-3 rounded-3 mb-4 shadow-sm" role="alert">
+          <i class="bi bi-exclamation-triangle-fill fs-4 me-3 text-danger"></i>
+          <div>
+            <strong>¡Atención!</strong> Debes marcar al menos un producto en la lista para poder generar el reporte.
+          </div>
+        </div>
+
+        <!-- BOTONES DE ACCIÓN DEL MODAL -->
+        <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+          <button type="button" class="btn btn-outline-secondary px-4 py-2" (click)="cerrarModalExportar()">
+            Cancelar
+          </button>
+          <button 
+            type="button" 
+            class="btn btn-primary px-4 py-2 fw-bold" 
+            [disabled]="idsSeleccionadosArray.length === 0"
+            (click)="ejecutarExportacionModal()">
+            <i class="bi bi-file-earmark-arrow-down me-1"></i> Descargar {{ tipoExportacionPendiente.toUpperCase() }}
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL FLOTANTE EMERGENTE FORMULARIO PRODUCTO - SOLO ADMINISTRADOR -->
+  <div *ngIf="esAdministrador && mostrarFormulario" class="modal-backdrop" (click)="cerrarFormulario()">
+    <div class="modal-contenido modal-producto-card" (click)="$event.stopPropagation()">
+      
+      <div class="modal-header-custom">
+        <h5>
+          <i class="bi" [ngClass]="editando ? 'bi-pencil-square' : 'bi-plus-circle'"></i>
+          {{ editando ? 'Editar Producto' : 'Nuevo Producto' }}
+        </h5>
+        <button type="button" class="btn-cerrar-modal" (click)="cerrarFormulario()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="modal-body-custom">
+        <div class="row g-3">
+
+          <!-- NOMBRE -->
+          <div class="col-md-8">
+            <label class="form-label">Nombre del Producto *</label>
+            <input 
+              type="text" 
+              class="form-control" 
+              [(ngModel)]="productoActual.nombre" 
+              placeholder="Ejemplo: Zapatilla Urbana Leather">
+          </div>
+
+          <!-- PRECIO CON FORMATO EN BLUR -->
+          <div class="col-md-4">
+            <label class="form-label">Precio (S/ 10.00 - S/ 2,000.00) *</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0">S/</span>
+              <input 
+                type="number" 
+                class="form-control border-start-0" 
+                min="10" 
+                max="2000"
+                step="0.01" 
+                [(ngModel)]="productoActual.precio"
+                (blur)="formatearPrecioBlur()">
+            </div>
+          </div>
+
+          <!-- DESCRIPCIÓN -->
+          <div class="col-12">
+            <label class="form-label">Descripción</label>
+            <textarea 
+              class="form-control" 
+              rows="2" 
+              [(ngModel)]="productoActual.descripcion" 
+              placeholder="Escribe los detalles or características del producto">
+            </textarea>
+          </div>
+
+          <!-- CATEGORÍA -->
+          <div class="col-md-4">
+            <label class="form-label">Categoría *</label>
+            <select class="form-select" [(ngModel)]="idCategoriaSeleccionada">
+              <option [ngValue]="null">Seleccione...</option>
+              <option *ngFor="let cat of categorias" [ngValue]="cat.id_categoria">
+                {{ cat.nombre }}
+              </option>
+            </select>
+          </div>
+
+          <!-- COLOR -->
+          <div class="col-md-4">
+            <label class="form-label">Color *</label>
+            <select class="form-select" [(ngModel)]="idColorSeleccionado">
+              <option [ngValue]="null">Seleccione color...</option>
+              <option *ngFor="let col of colores" [ngValue]="col.id_color">
+                {{ col.nombre }}
+              </option>
+            </select>
+          </div>
+
+          <!-- MATERIAL -->
+          <div class="col-md-4">
+            <label class="form-label">Material *</label>
+            <select class="form-select" [(ngModel)]="idMaterialSeleccionado">
+              <option [ngValue]="null">Seleccione material...</option>
+              <option *ngFor="let mat of materiales" [ngValue]="mat.id_material">
+                {{ mat.nombre }}
+              </option>
+            </select>
+          </div>
+
+          <!-- TALLAS Y STOCK -->
+          <div class="col-12">
+            <hr class="my-2">
+            <div class="seccion-tallas">
+              <div class="seccion-titulo">
+                <i class="bi bi-ruler me-1"></i> Tallas y Stock *
+              </div>
+
+              <div *ngIf="tallasDisponibles.length === 0" class="alert alert-warning m-0 mt-2">
+                No existen tallas activas en el sistema.
+              </div>
+
+              <div class="tallas-grid mt-2">
+                <div 
+                  *ngFor="let talla of tallasDisponibles" 
+                  class="talla-item" 
+                  [class.talla-seleccionada]="estaTallaSeleccionada(talla)">
+                  
+                  <div class="talla-check">
+                    <input 
+                      type="checkbox" 
+                      class="form-check-input" 
+                      [id]="'talla-' + talla.id_talla"
+                      [checked]="estaTallaSeleccionada(talla)" 
+                      (change)="cambiarSeleccionTalla(talla)">
+                    <label class="form-check-label fw-bold" [for]="'talla-' + talla.id_talla">
+                      Talla {{ talla.nombre }}
+                    </label>
+                  </div>
+
+                  <div *ngIf="estaTallaSeleccionada(talla)" class="stock-container">
+                    <label class="form-label text-muted">Stock</label>
+                    <input 
+                      type="number" 
+                      min="1" 
+                      class="form-control form-control-sm text-center fw-bold" 
+                      [ngModel]="obtenerProductoTalla(talla)?.stock" 
+                      (ngModelChange)="actualizarStock(talla, $event)">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECCIÓN DE IMÁGENES (MÁXIMO 3 FOTOS) -->
+          <div class="col-12">
+            <hr class="my-2">
+            <div class="seccion-imagenes">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="seccion-titulo">
+                  <i class="bi bi-images me-1"></i> Imágenes del Producto (Máximo 3)
+                </div>
+                <span class="badge bg-light text-dark border">
+                  {{ productoActual.imagenes?.length || 0 }} / 3 fotos
+                </span>
+              </div>
+
+              <div class="row g-3">
+                <!-- DROPZONE / BOTÓN SELECCIONAR -->
+                <div class="col-md-6">
+                  <div 
+                    class="dropzone-box text-center p-3 border border-dashed rounded-3 bg-light"
+                    [class.opacity-50]="productoActual.imagenes && productoActual.imagenes.length >= 3">
+                    <i class="bi bi-cloud-arrow-up text-primary fs-2 d-block mb-1"></i>
+                    <span class="fw-semibold d-block small">Selecciona una foto</span>
+                    <small class="text-muted d-block mb-2 fs-7">JPG, PNG o WEBP (Máx. 5 MB)</small>
+
+                    <input 
+                      #fileInput
+                      type="file" 
+                      class="d-none" 
+                      accept="image/jpeg, image/png, image/webp" 
+                      [disabled]="productoActual.imagenes && productoActual.imagenes.length >= 3"
+                      (change)="seleccionarImagenInstantanea($event)">
+
+                    <button 
+                      type="button" 
+                      class="btn btn-outline-primary btn-sm" 
+                      (click)="fileInput.click()"
+                      [disabled]="subiendoImagen || (productoActual.imagenes && productoActual.imagenes.length >= 3)">
+                      <i class="bi bi-folder-check me-1"></i> Buscar Foto
+                    </button>
+                  </div>
+                </div>
+
+                <!-- VISTA PREVIA INSTANTÁNEA -->
+                <div class="col-md-6">
+                  <div *ngIf="vistaPreviaImagen" class="preview-card p-2 border rounded-3 bg-white position-relative d-flex align-items-center gap-3">
+                    <div class="preview-img-container">
+                      <img [src]="vistaPreviaImagen" alt="Vista previa" class="preview-img rounded-2">
+                    </div>
+                    <div class="preview-info flex-grow-1">
+                      <span class="badge bg-primary-subtle text-primary mb-1">Nueva foto seleccionada</span>
+                      <small class="d-block text-muted text-truncate" style="max-width: 140px;">{{ archivoSeleccionado?.name }}</small>
+                      <small class="d-block fw-bold text-dark">{{ (archivoSeleccionado?.size || 0) / 1024 / 1024 | number:'1.1-2' }} MB</small>
+                    </div>
+                    <button type="button" class="btn-close me-1" (click)="limpiarFotoPendiente()" title="Quitar foto"></button>
+                  </div>
+
+                  <div *ngIf="!vistaPreviaImagen" class="h-100 d-flex align-items-center justify-content-center p-3 border border-dashed rounded-3 text-muted fs-7">
+                    <span>{{ (productoActual.imagenes && productoActual.imagenes.length >= 3) ? 'Límite de 3 imágenes alcanzado' : 'No hay fotos pendientes' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- GALERÍA DE IMÁGENES EXISTENTES -->
+              <div *ngIf="productoActual.imagenes && productoActual.imagenes.length > 0" class="mt-3">
+                <small class="form-label d-block text-secondary fw-bold">Fotos asociadas al catálogo:</small>
+                <div class="imagenes-grid">
+                  <div *ngFor="let img of productoActual.imagenes" class="imagen-card">
+                    <img [src]="img.imagenUrl" [alt]="productoActual.nombre">
+                    <button 
+                      *ngIf="img.idImagen !== undefined" 
+                      type="button" 
+                      class="btn btn-danger btn-sm boton-eliminar-imagen" 
+                      (click)="eliminarImagen(img.idImagen!)" 
+                      title="Eliminar imagen">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+        <div class="botones-formulario">
+          <button type="button" class="btn btn-primary" (click)="guardar()">
+            <i class="bi bi-floppy me-1"></i> {{ editando ? 'Actualizar' : 'Guardar' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="cerrarFormulario()">
+            <i class="bi bi-x-circle me-1"></i> Cancelar
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- LISTA CARD -->
+  <div class="lista-card">
+
+    <!-- CABECERA DE TABLA CON BUSCADOR -->
+    <div class="lista-header">
+      <h3>Lista de Productos</h3>
+      <div class="buscador-container">
+        <i class="bi bi-search"></i>
+        <input 
+          type="text" 
+          class="form-control buscador-input" 
+          placeholder="Buscar por nombre o categoría..." 
+          [(ngModel)]="busqueda"
+          (ngModelChange)="paginaActual = 1">
+        <button *ngIf="busqueda" class="btn-limpiar-busqueda" (click)="limpiarBuscador()">
+          <i class="bi bi-x"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- LOADING -->
+    <div *ngIf="cargando" class="cargando">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Cargando...</span>
+      </div>
+      <p>Cargando productos...</p>
+    </div>
+
+    <!-- TABLA DE PRODUCTOS -->
+    <div *ngIf="!cargando" class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Imagen</th>
+            <th>Producto</th>
+            <th>Precio</th>
+            <th>Categoría</th>
+            <th>Stock Total</th>
+            <th>Color / Material</th>
+            <th>Estado</th>
+            <!-- COLUMNA ACCIONES: SOLO VISIBLE PARA ADMINISTRADOR -->
+            <th *ngIf="esAdministrador" class="acciones-columna">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let producto of productosPaginados">
+            <td>{{ producto.id_producto }}</td>
+            
+            <td>
+              <img 
+                *ngIf="producto.imagenes && producto.imagenes.length > 0" 
+                [src]="producto.imagenes[0].imagenUrl" 
+                [alt]="producto.nombre" 
+                class="miniatura-producto">
+              
+              <div *ngIf="!producto.imagenes || producto.imagenes.length === 0" class="miniatura-vacia">
+                <i class="bi bi-image"></i>
+              </div>
+            </td>
+
+            <td>
+              <strong>{{ producto.nombre }}</strong>
+              <small *ngIf="producto.descripcion" class="d-block text-muted text-truncate" style="max-width: 180px;">
+                {{ producto.descripcion }}
+              </small>
+            </td>
+
+            <td class="fw-bold text-primary">
+              S/ {{ producto.precio | number:'1.2-2' }}
+            </td>
+
+            <td>{{ producto.categoria?.nombre || '-' }}</td>
+
+            <!-- COLUMNA BADGE STOCK TOTAL -->
+            <td>
+              <span *ngIf="calcularStockTotal(producto) === 0" class="badge badge-stock-agotado">
+                <i class="bi bi-x-circle me-1"></i> Agotado (0)
+              </span>
+              <span *ngIf="calcularStockTotal(producto) > 0 && calcularStockTotal(producto) <= 5" class="badge badge-stock-bajo">
+                <i class="bi bi-exclamation-triangle me-1"></i> {{ calcularStockTotal(producto) }} pares
+              </span>
+              <span *ngIf="calcularStockTotal(producto) > 5" class="badge badge-stock-disponible">
+                <i class="bi bi-check-circle me-1"></i> {{ calcularStockTotal(producto) }} pares
+              </span>
+            </td>
+
+            <td>
+              <small class="d-block text-secondary">
+                <i class="bi bi-palette me-1"></i>{{ producto.color?.nombre || '-' }}
+              </small>
+              <small class="d-block text-secondary">
+                <i class="bi bi-layers me-1"></i>{{ producto.material?.nombre || '-' }}
+              </small>
+            </td>
+
+            <td>
+              <span *ngIf="producto.estado" class="badge badge-activo">
+                <i class="bi bi-check-circle me-1"></i> Activo
+              </span>
+              <span *ngIf="!producto.estado" class="badge badge-inactivo">
+                <i class="bi bi-dash-circle me-1"></i> Inactivo
+              </span>
+            </td>
+
+            <!-- CELDA ACCIONES: SOLO VISIBLE PARA ADMINISTRADOR -->
+            <td *ngIf="esAdministrador" class="acciones">
+              <button 
+                *ngIf="producto.estado" 
+                type="button" 
+                class="btn btn-outline-primary btn-sm" 
+                (click)="editarProducto(producto)">
+                <i class="bi bi-pencil-square"></i> Editar
+              </button>
+
+              <button 
+                type="button" 
+                class="btn btn-sm" 
+                [ngClass]="producto.estado ? 'btn-outline-danger' : 'btn-outline-success'" 
+                (click)="cambiarEstado(producto)">
+                <i class="bi bi-power"></i> {{ producto.estado ? 'Desactivar' : 'Activar' }}
+              </button>
+            </td>
+          </tr>
+
+          <!-- SIN REGISTROS -->
+          <tr *ngIf="productosPaginados.length === 0">
+            <td [attr.colspan]="esAdministrador ? 9 : 8" class="sin-registros">
+              <i class="bi bi-box-seam d-block mb-2 fs-3"></i>
+              <p>No se encontraron productos en el catálogo.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- CONTROLES DE PAGINACIÓN -->
+    <div *ngIf="!cargando && productosFiltrados.length > 0" class="paginacion-footer">
+      <span class="paginacion-info">
+        Página {{ paginaActual }} de {{ totalPaginas }} ({{ productosFiltrados.length }} productos en total)
+      </span>
+      <div class="paginacion-botones">
+        <button 
+          class="btn btn-sm btn-outline-secondary" 
+          [disabled]="paginaActual === 1" 
+          (click)="cambiarPagina(paginaActual - 1)">
+          <i class="bi bi-chevron-left"></i> Anterior
+        </button>
+        <button 
+          class="btn btn-sm btn-outline-secondary" 
+          [disabled]="paginaActual === totalPaginas" 
+          (click)="cambiarPagina(paginaActual + 1)">
+          Siguiente <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+</div>

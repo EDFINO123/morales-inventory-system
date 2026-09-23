@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+target/
+dist/
+build/
+
+# Eclipse / IDE workspace (workspace-local metadata, not project source)
+.metadata/
+.settings/
+.classpath
+.project
+.factorypath
+
+# Angular CLI
+.angular/
+*.tsbuildinfo
+
+# Logs
+*.log
+
+# OS
+Thumbs.db
+.DS_Store

@@ -1,0 +1,328 @@
+<div class="admin-container" [class.sidebar-collapsed]="sidebarColapsado">
+
+  <!-- =========================
+        MENÚ LATERAL (SIDEBAR)
+  ========================== -->
+  <aside class="sidebar">
+
+    <!-- LOGO CON SVG VECTORIAL -->
+    <div class="logo-container">
+      <div class="brand-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="24" height="24">
+          <path d="M21.5 14.5c-1.2 0-2.3-.4-3.2-1.1l-3.3-2.6c-.6-.5-1.4-.8-2.2-.8H9.5C8.1 10 7 11.1 7 12.5V14H3c-.6 0-1 .4-1 1v2c0 1.1.9 2 2 2h17.5c.8 0 1.5-.7 1.5-1.5v-2c0-.6-.4-1-1-1zM5 16H3.5v-1H5v1zm14.5 1H8v-2h11.5v2z"/>
+          <path d="M19.8 10.2c.4-.8.7-1.7.7-2.7 0-3-2.5-5.5-5.5-5.5-2.1 0-4 1.2-4.9 3H7.5C5.6 5 4 6.6 4 8.5V9h2v-.5C6 7.7 6.7 7 7.5 7h2.1c.3 0 .6-.2.7-.5C10.9 5 12.8 4 15 4c1.9 0 3.5 1.6 3.5 3.5 0 .8-.3 1.6-.8 2.2l2.1.5z"/>
+        </svg>
+      </div>
+      <div class="logo-texto" *ngIf="!sidebarColapsado">
+        <span class="brand-title">Calzados</span>
+        <strong class="brand-subtitle">Morales</strong>
+      </div>
+    </div>
+
+    <!-- NAVEGACIÓN Y MENÚ -->
+    <nav class="sidebar-nav">
+
+      <div class="nav-section-title" *ngIf="!sidebarColapsado">Principal</div>
+      <a routerLink="/admin/dashboard" routerLinkActive="active" class="menu-item" title="Dashboard">
+        <i class="bi bi-speedometer2"></i>
+        <span *ngIf="!sidebarColapsado">Dashboard</span>
+      </a>
+
+      <div class="nav-section-title" *ngIf="!sidebarColapsado">Gestión de Catálogo</div>
+
+      <a routerLink="/admin/categorias" routerLinkActive="active" class="menu-item" title="Categorías">
+        <i class="bi bi-tags-fill"></i>
+        <span *ngIf="!sidebarColapsado">Categorías</span>
+      </a>
+
+      <a routerLink="/admin/productos" routerLinkActive="active" class="menu-item" title="Productos">
+        <i class="bi bi-box-seam-fill"></i>
+        <span *ngIf="!sidebarColapsado">Productos</span>
+      </a>
+
+      <a routerLink="/admin/colores" routerLinkActive="active" class="menu-item" title="Colores">
+        <i class="bi bi-palette-fill"></i>
+        <span *ngIf="!sidebarColapsado">Colores</span>
+      </a>
+
+      <a routerLink="/admin/tallas" routerLinkActive="active" class="menu-item" title="Tallas">
+        <i class="bi bi-rulers"></i>
+        <span *ngIf="!sidebarColapsado">Tallas</span>
+      </a>
+
+      <a routerLink="/admin/materiales" routerLinkActive="active" class="menu-item" title="Materiales">
+        <i class="bi bi-layers-fill"></i>
+        <span *ngIf="!sidebarColapsado">Materiales</span>
+      </a>
+
+      <div class="nav-section-title" *ngIf="!sidebarColapsado">Operaciones</div>
+
+      <a routerLink="/admin/clientes" routerLinkActive="active" class="menu-item" title="Clientes">
+        <i class="bi bi-people-fill"></i>
+        <span *ngIf="!sidebarColapsado">Clientes</span>
+      </a>
+
+      <a 
+        *ngIf="usuario?.rol !== 'ADMINISTRADOR'" 
+        routerLink="/admin/ventas" 
+        routerLinkActive="active" 
+        class="menu-item" 
+        title="Ventas">
+        <i class="bi bi-cart-check-fill"></i>
+        <span *ngIf="!sidebarColapsado">Ventas</span>
+      </a>
+
+      <div class="nav-section-title" *ngIf="!sidebarColapsado">Análisis y Sistema</div>
+
+      <a 
+        *ngIf="usuario?.rol === 'ADMINISTRADOR'" 
+        routerLink="/admin/usuarios" 
+        routerLinkActive="active" 
+        class="menu-item" 
+        title="Usuarios">
+        <i class="bi bi-person-badge-fill"></i>
+        <span *ngIf="!sidebarColapsado">Usuarios</span>
+      </a>
+
+      <!-- ========================================== -->
+      <!-- 👑 REPORTES DE ADMINISTRADOR (SOLO ADMIN) -->
+      <!-- ========================================== -->
+      <ng-container *ngIf="usuario?.rol === 'ADMINISTRADOR'">
+        <div class="nav-section-title" *ngIf="!sidebarColapsado">Reportes Admin</div>
+        
+        <a routerLink="/admin/reporte-ventas-fechas" routerLinkActive="active" class="menu-item" title="Ventas por Fechas">
+          <i class="bi bi-file-earmark-excel-fill"></i>
+          <span *ngIf="!sidebarColapsado">Ventas por Fechas</span>
+        </a>
+        
+        <a routerLink="/admin/stock-critico" routerLinkActive="active" class="menu-item" title="Stock Crítico">
+          <i class="bi bi-boxes"></i>
+          <span *ngIf="!sidebarColapsado">Stock Crítico</span>
+        </a>
+
+        <a routerLink="/admin/reporte-vendedores" routerLinkActive="active" class="menu-item" title="Rendimiento Vendedores">
+          <i class="bi bi-person-badge"></i>
+          <span *ngIf="!sidebarColapsado">Rendimiento Empleados</span>
+        </a>
+
+        <a routerLink="/admin/reporte-clientes-frecuentes" routerLinkActive="active" class="menu-item" title="Clientes Frecuentes">
+          <i class="bi bi-star-fill"></i>
+          <span *ngIf="!sidebarColapsado">Clientes Frecuentes</span>
+        </a>
+
+        <a routerLink="/admin/reporte-rotacion" routerLinkActive="active" class="menu-item" title="Rotación de Productos">
+          <i class="bi bi-arrow-repeat"></i>
+          <span *ngIf="!sidebarColapsado">Productos Estrella/Bajos</span>
+        </a>
+      </ng-container>
+
+      <!-- ========================================== -->
+      <!-- 🧑‍💼 REPORTES DE VENDEDOR (SOLO VENDEDOR)   -->
+      <!-- ========================================== -->
+      <ng-container *ngIf="usuario?.rol !== 'ADMINISTRADOR'">
+        <div class="nav-section-title" *ngIf="!sidebarColapsado">Mis Reportes</div>
+
+        <a routerLink="/admin/mi-resumen-ventas" routerLinkActive="active" class="menu-item" title="Mis Ventas">
+          <i class="bi bi-receipt"></i>
+          <span *ngIf="!sidebarColapsado">Mis Ventas Diarias</span>
+        </a>
+
+        <a routerLink="/admin/mi-stock-multitalla" routerLinkActive="active" class="menu-item" title="Stock Multi-Talla">
+          <i class="bi bi-grid-3x3"></i>
+          <span *ngIf="!sidebarColapsado">Consulta Stock Rápida</span>
+        </a>
+
+        <!-- Enlace a Mis Comisiones corregido con la clase menu-item para mantener uniformidad -->
+        <a routerLink="/admin/comisiones-ciclo" routerLinkActive="active" class="menu-item" title="Mis Comisiones">
+          <i class="bi bi-wallet2"></i>
+          <span *ngIf="!sidebarColapsado">Mis Comisiones</span>
+        </a>
+
+        <a routerLink="/admin/mis-clientes-registrados" routerLinkActive="active" class="menu-item" title="Mis Clientes">
+          <i class="bi bi-people"></i>
+          <span *ngIf="!sidebarColapsado">Mis Clientes Captados</span>
+        </a>
+
+        <a routerLink="/admin/mi-historial-comprobantes" routerLinkActive="active" class="menu-item" title="Mis Comprobantes">
+          <i class="bi bi-file-text"></i>
+          <span *ngIf="!sidebarColapsado">Historial Comprobantes</span>
+        </a>
+      </ng-container>
+
+    </nav>
+
+  </aside>
+
+  <!-- =========================
+        PARTE DERECHA (MAIN)
+  ========================== -->
+  <div class="main">
+
+    <!-- BARRA SUPERIOR (HEADER) -->
+    <header class="header">
+      <div class="header-left">
+        <button type="button" class="btn-toggle-sidebar" (click)="toggleSidebar()" title="Colapsar / Expandir Menú">
+          <i class="bi bi-list"></i>
+        </button>
+        <h5 class="m-0 ms-2">Panel Administrativo</h5>
+      </div>
+
+      <div class="header-right">
+        
+        <!-- CAMPANA Y DROPDOWN DE NOTIFICACIONES -->
+        <div class="notificaciones-wrapper">
+          <button type="button" class="btn-notificacion" (click)="toggleNotificaciones()" title="Alertas de Sistema">
+            <i class="bi bi-bell"></i>
+            <span *ngIf="notificaciones.length > 0" class="badge-count">{{ notificaciones.length }}</span>
+          </button>
+
+          <div *ngIf="mostrarDropdownNotificaciones" class="dropdown-notificaciones" (click)="$event.stopPropagation()">
+            <div class="dropdown-header d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+              <h6 class="m-0 fw-bold">Notificaciones</h6>
+              <div class="d-flex align-items-center gap-2">
+                <button *ngIf="notificaciones.length > 0" class="btn btn-sm btn-outline-primary py-0 px-2 fs-7" (click)="marcarComoLeidas()">
+                  Marcar leídas
+                </button>
+                <button class="btn-close-notif border-0 bg-transparent" (click)="cerrarNotificaciones()">
+                  <i class="bi bi-x fs-5"></i>
+                </button>
+              </div>
+            </div>
+            
+            <div class="dropdown-body">
+              <div *ngFor="let notif of notificaciones" class="item-notificacion">
+                <div class="notif-icon" [ngClass]="notif.tipo">
+                  <i class="bi" [ngClass]="notif.tipo === 'danger' ? 'bi-x-circle-fill text-danger' : 'bi-exclamation-triangle-fill text-warning'"></i>
+                </div>
+                <div class="notif-content">
+                  <strong>{{ notif.titulo }}</strong>
+                  <p>{{ notif.mensaje }}</p>
+                  <small>{{ notif.tiempo }}</small>
+                </div>
+              </div>
+
+              <div *ngIf="notificaciones.length === 0" class="sin-notificaciones text-center p-4">
+                <i class="bi bi-check-circle-fill text-success fs-3"></i>
+                <p class="m-0 mt-2 small text-muted">No hay alertas pendientes en el inventario.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- USUARIO INTERACTIVO -->
+        <div class="usuario-wrapper usuario-clickable" (click)="abrirPerfil()" title="Clic para ver y editar mi perfil">
+          <div class="avatar-container">
+            <div class="avatar-circle">
+              {{ inicialUsuario }}
+            </div>
+            <span class="status-dot-online" title="Estado: En línea"></span>
+          </div>
+
+          <div class="usuario-info">
+            <span class="nombre-user">{{ usuario?.nombre || 'Usuario' }}</span>
+            <small class="badge-rol">{{ usuario?.rol || 'Rol' }}</small>
+          </div>
+        </div>
+
+        <button type="button" class="btn-cerrar-sesion" (click)="cerrarSesion()" title="Cerrar Sesión">
+          <i class="bi bi-box-arrow-right"></i>
+          <span>Salir</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENIDO PÁGINAS -->
+    <main class="content" (click)="cerrarNotificaciones()">
+      <router-outlet></router-outlet>
+    </main>
+
+  </div>
+
+</div>
+
+<!-- ========================================== -->
+<!-- MODAL REDISEÑADO: MI PERFIL DE USUARIO     -->
+<!-- ========================================== -->
+<div *ngIf="mostrarModalPerfil" class="modal-backdrop" (click)="cerrarPerfil()">
+  <div class="modal-contenido modal-perfil-card" (click)="$event.stopPropagation()">
+    
+    <div class="perfil-portada">
+      <button type="button" class="btn-cerrar-perfil" (click)="cerrarPerfil()">
+        <i class="bi bi-x-lg"></i>
+      </button>
+      <div class="avatar-perfil-wrapper">
+        <div class="avatar-perfil-big">{{ inicialUsuario }}</div>
+        <span class="status-dot-online-big" title="En línea"></span>
+      </div>
+    </div>
+
+    <div class="perfil-body">
+      <div class="text-center mb-4">
+        <h4 class="m-0 fw-bold text-dark">{{ usuario?.nombre }}</h4>
+        <span class="badge badge-rol-perfil mt-1">{{ usuario?.rol }}</span>
+      </div>
+
+      <div class="card-seccion-perfil mb-3">
+        <div class="seccion-titulo">
+          <i class="bi bi-shield-lock me-1"></i> Información de Cuenta
+        </div>
+        <div class="row g-3">
+          <div class="col-6">
+            <span class="etiqueta-perfil">Nombre de Usuario</span>
+            <p class="valor-perfil">&#64;{{ usuario?.usuario }}</p>
+          </div>
+          <div class="col-6">
+            <span class="etiqueta-perfil">Estado de Cuenta</span>
+            <p class="valor-perfil text-success">
+              <i class="bi bi-check-circle-fill me-1"></i> Activo
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-seccion-perfil">
+        <div class="seccion-titulo">
+          <i class="bi bi-person-gear me-1"></i> Ajustes de Perfil
+        </div>
+        
+        <div class="mb-3">
+          <label class="form-label fw-semibold text-secondary small">Nombre Completo *</label>
+          <input 
+            type="text" 
+            class="form-control input-perfil" 
+            [(ngModel)]="perfilActual.nombre"
+            placeholder="Tu nombre y apellidos">
+        </div>
+
+        <div>
+          <label class="form-label fw-semibold text-secondary small">Cambiar Contraseña</label>
+          <div class="input-group">
+            <input 
+              [type]="mostrarClavePerfil ? 'text' : 'password'" 
+              class="form-control input-perfil" 
+              [(ngModel)]="perfilActual.clave"
+              placeholder="Escribe para modificar tu contraseña">
+            <button 
+              type="button" 
+              class="btn btn-outline-secondary btn-eye-toggle" 
+              (click)="toggleMostrarClave()">
+              <i class="bi" [ngClass]="mostrarClavePerfil ? 'bi-eye-slash' : 'bi-eye'"></i>
+            </button>
+          </div>
+          <small class="text-muted d-block mt-1">Deja vacío si deseas mantener tu clave actual.</small>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2 mt-4">
+        <button type="button" class="btn btn-secondary btn-sm px-3 rounded-3" (click)="cerrarPerfil()">
+          Cancelar
+        </button>
+        <button type="button" class="btn btn-primary btn-sm px-4 rounded-3" (click)="guardarPerfil()">
+          <i class="bi bi-floppy me-1"></i> Guardar Cambios
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+</div>
