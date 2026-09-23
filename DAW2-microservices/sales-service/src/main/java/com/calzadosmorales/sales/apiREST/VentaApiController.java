@@ -1,0 +1,169 @@
+package com.calzadosmorales.sales.apiREST;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import com.calzadosmorales.sales.excepcion.ClienteInactivoException;
+import com.calzadosmorales.sales.excepcion.RecursoNoEncontradoException;
+import com.calzadosmorales.sales.modelo.*;
+import com.calzadosmorales.sales.repositorio.IVentaRepositorio;
+import com.calzadosmorales.sales.servicio.PdfServicio;
+import com.calzadosmorales.sales.servicio.VentaServicio;
+
+import java.math.BigDecimal;
+import java.util.*;
+
+@RestController
+@RequestMapping("/api/ventas")
+public class VentaApiController {
+
+    @Autowired
+    private IVentaRepositorio ventaRepository;
+    @Autowired
+    private PdfServicio pdfServicio;
+    @Autowired
+    private VentaServicio ventaServicio;
+
+    @PostMapping
+    @SuppressWarnings("unchecked")
+    public ResponseEntity<?> crear(@RequestBody Map<String, Object> requestBody) {
+        try {
+            Integer idCliente = obtenerEntero(requestBody.get("id_cliente"));
+            Integer idUsuario = obtenerEntero(requestBody.get("id_usuario"));
+            List<Map<String, Object>> detallesJson = (List<Map<String, Object>>) requestBody.get("detalles");
+
+            String tipoComp = requestBody.getOrDefault("tipo_comprobante", "Boleta").toString();
+            String metPago = requestBody.getOrDefault("metodo_pago", "Efectivo").toString();
+
+            Venta venta = new Venta();
+            venta.setTipoComprobante(tipoComp);
+            venta.setMetodoPago(metPago);
+            venta.setOrigen("WEB");
+            venta.setIdUsuario(idUsuario);
+            venta.setNombreVendedor(requestBody.get("nombre_vendedor") != null
+                    ? requestBody.get("nombre_vendedor").toString() : null);
+
+            Cliente cliente = new Cliente();
+            if (idCliente != null) {
+                cliente.setId_cliente(idCliente);
+            }
+            venta.setCliente(cliente);
+
+            if (detallesJson != null) {
+                for (Map<String, Object> det : detallesJson) {
+                    DetalleVenta dv = new DetalleVenta();
+                    dv.setIdProducto(obtenerEntero(det.get("id_producto")));
+                    dv.setIdTalla(obtenerEntero(det.get("id_talla")));
+                    dv.setNombreProducto(det.get("nombre_producto") != null ? det.get("nombre_producto").toString() : null);
+                    dv.setTalla(det.get("talla") != null ? det.get("talla").toString() : null);
+
+                    Object cantidad = det.get("cantidad");
+                    dv.setCantidad(cantidad == null ? null : Integer.parseInt(cantidad.toString()));
+
+                    Object precio = det.get("precio");
+                    dv.setPrecio(precio == null ? null : new BigDecimal(precio.toString()));
+
+                    venta.agregarDetalle(dv);
+                }
+            }
+
+            Venta ventaGuardada = ventaServicio.registrarVenta(venta);
+
+            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "id_venta", ventaGuardada.getId_venta(),
+                "numero_comprobante", ventaGuardada.getSerie() + "-" + ventaGuardada.getNumero(),
+                "total", ventaGuardada.getTotal()
+            ));
+
+        } catch (RecursoNoEncontradoException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+        } catch (ClienteInactivoException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @GetMapping
+    public ResponseEntity<?> listar() {
+        List<Venta> listaCompleta = ventaRepository.findAll();
+        List<Map<String, Object>> respuesta = new ArrayList<>();
+
+        for (Venta v : listaCompleta) {
+            respuesta.add(mapResumen(v));
+        }
+
+        return ResponseEntity.ok(respuesta);
+    }
+
+    @GetMapping("/usuario/{idUsuario}")
+    public ResponseEntity<?> listarVentasPorUsuario(@PathVariable int idUsuario) {
+        List<Venta> lista = ventaServicio.listarVentasPorUsuario(idUsuario);
+        List<Map<String, Object>> respuesta = new ArrayList<>();
+        for (Venta v : lista) {
+            respuesta.add(mapResumen(v));
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    private Map<String, Object> mapResumen(Venta v) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("id_venta", v.getId_venta());
+
+        String clienteNombre = "Cliente General";
+        if (v.getCliente() instanceof PersonaNatural pn) {
+            clienteNombre = pn.getNombre() + " " + pn.getApellido();
+        } else if (v.getCliente() instanceof PersonaJuridica pj) {
+            clienteNombre = pj.getRazonSocial();
+        }
+
+        map.put("cliente_nombre", clienteNombre);
+        map.put("monto_total", v.getTotal());
+        map.put("fecha", v.getFecha());
+        map.put("numero_comprobante", v.getSerie() + "-" + v.getNumero());
+        map.put("estado", v.getEstado());
+        map.put("vendedor", v.getNombreVendedor());
+        return map;
+    }
+
+    @GetMapping("/comprobante/{id}")
+    public ResponseEntity<byte[]> descargarComprobantePdf(@PathVariable Integer id) {
+        try {
+            Venta venta = ventaRepository.findById(id).orElse(null);
+            if (venta == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
+            }
+
+            byte[] pdfBytes = pdfServicio.obtenerVentaPDFBytes(venta);
+            if (pdfBytes == null || pdfBytes.length == 0) {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+            }
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_PDF);
+            headers.setContentDispositionFormData("attachment", "comprobante_" + venta.getSerie() + "-" + venta.getNumero() + ".pdf");
+            headers.setContentLength(pdfBytes.length);
+
+            return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+        }
+    }
+
+    private Integer obtenerEntero(Object valor) {
+        if (valor == null) return null;
+        try {
+            return Integer.parseInt(valor.toString());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+}
