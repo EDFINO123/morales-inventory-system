@@ -2,19 +2,25 @@ package com.calzadosmorales.sales.servicio;
 
 import com.calzadosmorales.sales.excepcion.ClienteInactivoException;
 import com.calzadosmorales.sales.excepcion.RecursoNoEncontradoException;
+import com.calzadosmorales.sales.evento.NotificacionVentaEvento;
 import com.calzadosmorales.sales.integracion.CatalogoFeignClient;
 import com.calzadosmorales.sales.integracion.UsuarioFeignClient;
 import com.calzadosmorales.sales.integracion.dto.UsuarioResumen;
 import com.calzadosmorales.sales.integracion.dto.VarianteResumen;
 import com.calzadosmorales.sales.modelo.Cliente;
 import com.calzadosmorales.sales.modelo.DetalleVenta;
+import com.calzadosmorales.sales.modelo.PersonaJuridica;
+import com.calzadosmorales.sales.modelo.PersonaNatural;
 import com.calzadosmorales.sales.modelo.Venta;
+import com.calzadosmorales.sales.rabbit.VentaMensajeProductor;
 import com.calzadosmorales.sales.repositorio.IClienteRepositorio;
 import com.calzadosmorales.sales.repositorio.IVentaRepositorio;
 import feign.FeignException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -38,6 +44,9 @@ public class VentaServicio {
 
     @Autowired
     private CatalogoFeignClient catalogoFeignClient;
+
+    @Autowired
+    private VentaMensajeProductor ventaMensajeProductor;
 
     @Transactional(rollbackFor = Exception.class)
     public Venta registrarVenta(Venta venta) {
@@ -118,7 +127,19 @@ public class VentaServicio {
             }
             venta.setTotal(totalVenta);
 
-            return ventaRepository.save(venta);
+            Venta ventaGuardada = ventaRepository.save(venta);
+
+            // Se publica el evento SOLO despues de que la transaccion confirme la venta.
+            // Si la venta falla, no se alcanza este punto ni se publica nada.
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    ventaMensajeProductor.publicarVentaRegistrada(
+                            construirEvento(ventaGuardada, cliente, venta.getNombreVendedor()));
+                }
+            });
+
+            return ventaGuardada;
         } catch (RuntimeException ex) {
             // Compensacion: si algo fallo despues de descontar stock, se repone
             // lo ya descontado en catalog-service (la transaccion local de venta
@@ -178,6 +199,28 @@ public class VentaServicio {
         } catch (FeignException e) {
             throw new RuntimeException("No se pudo reponer el stock en el servicio de catalogo: " + e.getMessage());
         }
+    }
+
+    private NotificacionVentaEvento construirEvento(Venta venta, Cliente cliente, String nombreVendedor) {
+        NotificacionVentaEvento evento = new NotificacionVentaEvento();
+        evento.setIdVenta(venta.getId_venta());
+        evento.setNumeroComprobante(venta.getSerie() + "-" + venta.getNumero());
+        evento.setIdUsuario(venta.getIdUsuario());
+        evento.setNombreVendedor(nombreVendedor);
+        evento.setClienteNombre(obtenerNombreCliente(cliente));
+        evento.setTotal(venta.getTotal());
+        evento.setFecha(venta.getFecha() != null ? venta.getFecha().toString() : null);
+        return evento;
+    }
+
+    private String obtenerNombreCliente(Cliente cliente) {
+        if (cliente instanceof PersonaNatural pn) {
+            return pn.getNombre() + " " + pn.getApellido();
+        }
+        if (cliente instanceof PersonaJuridica pj) {
+            return pj.getRazonSocial();
+        }
+        return "Cliente General";
     }
 
     private boolean esClienteActivo(Cliente cliente) {
