@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 import com.calzadosmorales.sales.integracion.dto.VarianteResumen;
 
-@FeignClient(name = "catalogo-service", url = "${catalog.url}")
+@FeignClient(name = "catalog-service")
 public interface CatalogoFeignClient {
 
     @GetMapping("/api/stock/consultar/{idProducto}/{idTalla}")

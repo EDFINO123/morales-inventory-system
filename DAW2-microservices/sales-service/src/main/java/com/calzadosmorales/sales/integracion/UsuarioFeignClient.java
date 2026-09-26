@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import com.calzadosmorales.sales.integracion.dto.UsuarioResumen;
 
-@FeignClient(name = "auth-service", url = "${auth.url}")
+@FeignClient(name = "auth-service")
 public interface UsuarioFeignClient {
 
     @GetMapping("/api/usuarios/{id}")
