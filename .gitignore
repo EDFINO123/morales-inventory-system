@@ -1,25 +1,54 @@
-# Dependencies
+# ==============================
+#  Dependencias
+# ==============================
 node_modules/
 
-# Build outputs
+# ==============================
+#  Salidas de build
+# ==============================
 target/
 dist/
 build/
 
-# Eclipse / IDE workspace (workspace-local metadata, not project source)
+# ==============================
+#  Angular CLI
+# ==============================
+.angular/
+*.tsbuildinfo
+
+# ==============================
+#  IDEs / editores
+# ==============================
+.idea/
+.vscode/
+*.iml
 .metadata/
 .settings/
 .classpath
 .project
 .factorypath
 
-# Angular CLI
-.angular/
-*.tsbuildinfo
-
-# Logs
+# ==============================
+#  Logs
+# ==============================
 *.log
 
-# OS
-Thumbs.db
+# ==============================
+#  Sistema operativo
+# ==============================
 .DS_Store
+Thumbs.db
+
+# ==============================
+#  Secretos / configuracion local
+# ==============================
+.env
+.env.*
+!.env.example
+application-local.properties
+application-secret.properties
+
+# ==============================
+#  Respaldos / archivos grandes
+# ==============================
+*.zip
