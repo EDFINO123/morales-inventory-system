@@ -13,6 +13,7 @@ import com.calzadosmorales.auth.modelo.Rol;
 import com.calzadosmorales.auth.modelo.Usuario;
 import com.calzadosmorales.auth.repositorio.IRolRepositorio;
 import com.calzadosmorales.auth.repositorio.IUsuarioRepositorio;
+import com.calzadosmorales.auth.seguridad.JwtUtil;
 import com.calzadosmorales.auth.servicio.UsuarioServicio;
 
 @RestController
@@ -31,6 +32,9 @@ public class UsuarioApiController {
     @Autowired
     private PasswordEncoder encoder;
 
+    @Autowired
+    private JwtUtil jwtUtil;
+
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest loginReq) {
         Usuario u = usuarioRepo.findByUsuario(loginReq.getUsuario());
@@ -44,11 +48,13 @@ public class UsuarioApiController {
                             .body(Map.of("message", "El usuario está desactivado"));
                 }
 
-                Map<String, Object> respuesta = new HashMap<>();
-                respuesta.put("id_usuario", u.getId_usuario());
-                respuesta.put("nombre", u.getNombre());
-                respuesta.put("usuario", u.getUsuario());
-                respuesta.put("rol", u.getRol() != null ? u.getRol().getNombre() : null);
+                int idUsuario = u.getId_usuario();
+                String rol = u.getRol() != null ? u.getRol().getNombre() : "";
+                String token = jwtUtil.generarToken(u);
+                long expiracion = jwtUtil.obtenerExpiracion(token);
+
+                LoginResponse respuesta = new LoginResponse(token, idUsuario, u.getNombre(), u.getUsuario(), rol,
+                        expiracion);
                 return ResponseEntity.ok(respuesta);
             }
         }
