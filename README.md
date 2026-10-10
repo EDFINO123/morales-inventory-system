@@ -36,6 +36,7 @@ CALZADOSMORALES-DAWII/
 │   ├── auth-service/
 │   ├── catalog-service/
 │   ├── sales-service/
+│   ├── reporte-service/
 │   └── notification-service/
 └── frontend/
 ```
@@ -49,11 +50,26 @@ CALZADOSMORALES-DAWII/
 | **auth-service** | Autenticación y gestión de usuarios y roles. Emite los tokens JWT usados por el resto de servicios. |
 | **catalog-service** | Catálogo de productos, tallas, categorías, colores, materiales e imágenes; control de stock por producto-talla. |
 | **sales-service** | Gestión de ventas, clientes (personas naturales y jurídicas) y comprobantes; consume catálogo y auth vía OpenFeign y publica eventos de venta en RabbitMQ. |
+| **reporte-service** | Reportes y dashboard (puerto 8085). Consolida datos de sales, catalog y auth vía OpenFeign y expone el dashboard del panel de administración, los reportes en JSON, la exportación Excel (POI) y el catálogo en PDF (OpenPDF). |
 | **notification-service** | Consume los eventos de venta desde RabbitMQ y genera las notificaciones correspondientes (sin base de datos). |
 
 ## Estado del proyecto
 
 El proyecto continúa en desarrollo.
+
+### Rutas expuestas por el gateway (8080)
+
+| Ruta | Servicio destino |
+| --- | --- |
+| `/api/usuarios/**`, `/api/roles/**` | auth-service |
+| `/api/productos/**`, `/api/categorias/**`, `/api/colores/**`, `/api/materiales/**`, `/api/tallas/**`, `/api/stock/**` | catalog-service |
+| `/api/ventas/**`, `/api/clientes/**`, `/api/personas-naturales/**`, `/api/personas-juridicas/**` | sales-service |
+| `/api/dashboard/**`, `/api/reportes/**` | reporte-service |
+
+### Fase 7 — Reportes y dashboard
+
+- **reporte-service** (nuevo, puerto 8085): `GET /api/dashboard/admin` y `GET /api/reportes/json/{ventas|stock-valorizado|rendimiento-vendedores|clientes-frecuentes|rotacion-productos}`; exportación `GET /api/reportes/excel/{...}` y `GET /api/reportes/pdf/catalogo`. Seguridad: los endpoints `/api/dashboard/**` y `/api/reportes/**` requieren `ROLE_ADMINISTRADOR` (el token JWT se propaga a los servicios consultados vía Feign); el frontend aún no adjunta el token automáticamente (se cablea en F7-3).
+- **sales-service**: nuevo endpoint read-only `GET /api/ventas/consulta?inicio&fin` con detalle de ventas, cliente y líneas.
 
 ### Próximos pasos (candidatos)
 - Resiliencia de circuitos (Resilience4j)

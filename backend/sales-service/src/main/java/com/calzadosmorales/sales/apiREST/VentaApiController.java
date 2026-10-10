@@ -14,6 +14,8 @@ import com.calzadosmorales.sales.servicio.PdfServicio;
 import com.calzadosmorales.sales.servicio.VentaServicio;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.*;
 
 @RestController
@@ -111,6 +113,80 @@ public class VentaApiController {
             respuesta.add(mapResumen(v));
         }
         return ResponseEntity.ok(respuesta);
+    }
+
+    // Endpoint de consulta completo para reportes (consumido por reporte-service via Feign).
+    // Devuelve cada venta con su cliente, comprobante y detalle (productos y tallas).
+    @GetMapping("/consulta")
+    public ResponseEntity<?> consultarVentas(@RequestParam(required = false) String inicio,
+            @RequestParam(required = false) String fin) {
+        LocalDate fechaInicio = parseFecha(inicio);
+        LocalDate fechaFin = parseFecha(fin);
+        List<Venta> ventas = ventaServicio.listarVentasConsulta(fechaInicio, fechaFin);
+        List<Map<String, Object>> respuesta = new ArrayList<>();
+        for (Venta v : ventas) {
+            respuesta.add(mapConsulta(v));
+        }
+        return ResponseEntity.ok(respuesta);
+    }
+
+    private LocalDate parseFecha(String valor) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(valor);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private Map<String, Object> mapConsulta(Venta v) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("id_venta", v.getId_venta());
+        map.put("fecha", v.getFecha());
+        map.put("total", v.getTotal());
+        map.put("estado", v.getEstado());
+        map.put("tipo_comprobante", v.getTipoComprobante());
+        map.put("serie", v.getSerie());
+        map.put("numero", v.getNumero());
+        map.put("metodo_pago", v.getMetodoPago());
+        map.put("id_usuario", v.getIdUsuario());
+        map.put("vendedor", v.getNombreVendedor());
+
+        Map<String, Object> cliente = new HashMap<>();
+        String nombreCliente = "Cliente General";
+        String documento = null;
+        if (v.getCliente() instanceof PersonaNatural pn) {
+            nombreCliente = pn.getNombre() + " " + pn.getApellido();
+            documento = pn.getDni();
+        } else if (v.getCliente() instanceof PersonaJuridica pj) {
+            nombreCliente = pj.getRazonSocial();
+            documento = pj.getRuc();
+        }
+        cliente.put("id_cliente", v.getCliente() != null ? v.getCliente().getId_cliente() : null);
+        cliente.put("nombre", nombreCliente);
+        cliente.put("documento", documento);
+        cliente.put("telefono", v.getCliente() != null ? v.getCliente().getTelefono() : null);
+        cliente.put("email", v.getCliente() != null ? v.getCliente().getEmail() : null);
+        map.put("cliente", cliente);
+
+        List<Map<String, Object>> detalles = new ArrayList<>();
+        if (v.getDetalles() != null) {
+            for (DetalleVenta d : v.getDetalles()) {
+                Map<String, Object> det = new HashMap<>();
+                det.put("id_producto", d.getIdProducto());
+                det.put("id_talla", d.getIdTalla());
+                det.put("nombre_producto", d.getNombreProducto());
+                det.put("talla", d.getTalla());
+                det.put("cantidad", d.getCantidad());
+                det.put("precio", d.getPrecio());
+                det.put("subtotal", d.getSubtotal());
+                detalles.add(det);
+            }
+        }
+        map.put("detalles", detalles);
+        return map;
     }
 
     private Map<String, Object> mapResumen(Venta v) {

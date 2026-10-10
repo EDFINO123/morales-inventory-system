@@ -1,5 +1,6 @@
 package com.calzadosmorales.sales.repositorio;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,4 +20,12 @@ public interface IVentaRepositorio extends JpaRepository<Venta, Integer> {
     Integer findMaxCorrelativoBySerie(@Param("serie") String serie);
 
     List<Venta> findByIdUsuario(Integer idUsuario);
+
+    // Consulta para reportes (reporte-service): enruta la coleccion detalles
+    // para evitar LazyInitializationException fuera de la transaccion.
+    @Query("SELECT v FROM Venta v LEFT JOIN FETCH v.detalles WHERE v.fecha BETWEEN :inicio AND :fin ORDER BY v.fecha DESC")
+    List<Venta> listarConDetallesEntreFechas(@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin);
+
+    @Query("SELECT v FROM Venta v LEFT JOIN FETCH v.detalles ORDER BY v.fecha DESC")
+    List<Venta> listarConDetalles();
 }

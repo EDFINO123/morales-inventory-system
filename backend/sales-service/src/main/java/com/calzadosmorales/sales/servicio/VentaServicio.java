@@ -23,7 +23,9 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -243,5 +245,15 @@ public class VentaServicio {
 
     public List<Venta> listarVentasPorUsuario(Integer idUsuario) {
         return ventaRepository.findByIdUsuario(idUsuario);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Venta> listarVentasConsulta(LocalDate inicio, LocalDate fin) {
+        if (inicio != null || fin != null) {
+            LocalDate ini = inicio != null ? inicio : LocalDate.EPOCH;
+            LocalDate f = fin != null ? fin : LocalDate.now();
+            return ventaRepository.listarConDetallesEntreFechas(ini.atStartOfDay(), f.atTime(LocalTime.MAX));
+        }
+        return ventaRepository.listarConDetalles();
     }
 }
