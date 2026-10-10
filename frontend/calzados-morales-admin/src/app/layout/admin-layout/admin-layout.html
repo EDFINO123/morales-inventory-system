@@ -27,6 +27,8 @@
       <!-- ========================================== -->
       <ng-container *ngIf="esAdmin">
 
+        <div class="nav-section-title" *ngIf="!sidebarColapsado">Principal</div>
+
         <a routerLink="/admin/dashboard" routerLinkActive="active" class="menu-item" title="Dashboard">
           <i class="bi bi-speedometer2"></i>
           <span *ngIf="!sidebarColapsado">Dashboard</span>
@@ -36,6 +38,8 @@
           <i class="bi bi-cart-check-fill"></i>
           <span *ngIf="!sidebarColapsado">Ventas</span>
         </a>
+
+        <div class="nav-section-title" *ngIf="!sidebarColapsado">Gestión</div>
 
         <!-- CATÁLOGO (DESPLEGABLE) -->
         <div class="nav-group">
@@ -102,6 +106,8 @@
           <i class="bi bi-person-badge-fill"></i>
           <span *ngIf="!sidebarColapsado">Usuarios</span>
         </a>
+
+        <div class="nav-section-title" *ngIf="!sidebarColapsado">Análisis</div>
 
         <!-- REPORTES (DESPLEGABLE) -->
         <div class="nav-group">

@@ -110,8 +110,9 @@
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-right: 2px;
+  gap: 7px;
+  /* deja aire a la derecha para que el borde del hover no se corte */
+  padding-right: 10px;
 }
 
 .sidebar-nav::-webkit-scrollbar {
@@ -210,16 +211,16 @@
   color: var(--paper);
 }
 
+/* Grupo padre activo: indicio sutil (NO el bloque verde completo) */
 .nav-group-header.activo {
-  background: var(--acid);
-  color: var(--ink);
-  border-color: var(--paper);
-  box-shadow: 4px 4px 0 var(--paper);
+  background: rgba(200, 255, 0, 0.08);
+  border-color: var(--acid);
+  color: var(--acid);
   font-weight: 900;
 }
 
 .nav-group-header.activo i {
-  color: var(--ink) !important;
+  color: var(--acid) !important;
 }
 
 .nav-group-label {
