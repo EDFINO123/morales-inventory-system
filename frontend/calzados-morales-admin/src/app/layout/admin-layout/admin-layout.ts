@@ -206,6 +206,10 @@ export class AdminLayout implements OnInit {
     });
   }
 
+  get esAdmin(): boolean {
+    return this.authService.esAdmin();
+  }
+
   get inicialUsuario(): string {
     if (!this.usuario || !this.usuario.nombre) return 'U';
     return this.usuario.nombre.charAt(0).toUpperCase();

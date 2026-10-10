@@ -26,6 +26,9 @@ import { ComisionesCiclo } from './pages/comisiones-ciclo/comisiones-ciclo';
 import { MisClientes } from './pages/mis-clientes/mis-clientes'; 
 import { MiHistorialComprobantes } from './pages/mi-historial-comprobantes/mi-historial-comprobantes'; // 5to Reporte: Historial de Comprobantes
 import { authGuard } from './core/guards/auth.guard';
+import { roleGuard } from './core/guards/role.guard';
+
+const SOLO_ADMIN = roleGuard(['ADMINISTRADOR']);
 
 export const routes: Routes = [
   {
@@ -53,7 +56,8 @@ export const routes: Routes = [
       },
       {
         path: 'usuarios',
-        component: Usuarios
+        component: Usuarios,
+        canActivate: [SOLO_ADMIN]
       },
       {
         path: 'clientes',
@@ -61,23 +65,28 @@ export const routes: Routes = [
       },
       {
         path: 'categorias',
-        component: Categorias
+        component: Categorias,
+        canActivate: [SOLO_ADMIN]
       },
       {
         path: 'productos',
-        component: Productos
+        component: Productos,
+        canActivate: [SOLO_ADMIN]
       },
       {
         path: 'colores',
-        component: Colores
+        component: Colores,
+        canActivate: [SOLO_ADMIN]
       },
       {
         path: 'tallas',
-        component: Tallas
+        component: Tallas,
+        canActivate: [SOLO_ADMIN]
       },
       {
         path: 'materiales',
-        component: Materiales
+        component: Materiales,
+        canActivate: [SOLO_ADMIN]
       },
       {
         path: 'ventas',
@@ -87,23 +96,28 @@ export const routes: Routes = [
       
       {
         path: 'reporte-ventas-fechas',
-        component: Reportes 
+        component: Reportes,
+        canActivate: [SOLO_ADMIN]
       },
       {
         path: 'stock-critico',
-        component: StockReporte 
+        component: StockReporte,
+        canActivate: [SOLO_ADMIN]
       },
       {
         path: 'reporte-vendedores',
-        component: VendedoresReporte 
+        component: VendedoresReporte,
+        canActivate: [SOLO_ADMIN]
       },
       {
         path: 'reporte-clientes-frecuentes',
-        component: ClientesFrecuentesReporte 
+        component: ClientesFrecuentesReporte,
+        canActivate: [SOLO_ADMIN]
       },
       {
         path: 'reporte-rotacion',
-        component: RotacionReporte 
+        component: RotacionReporte,
+        canActivate: [SOLO_ADMIN]
       },
 
      

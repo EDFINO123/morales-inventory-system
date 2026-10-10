@@ -87,6 +87,41 @@ export class AuthService {
   }
 
 
+  esAdmin(): boolean {
+
+    const sesion =
+      this.obtenerSesion();
+
+    return this.normalizarRol(
+      sesion?.rol
+    ) === 'ADMINISTRADOR';
+
+  }
+
+
+  esVendedor(): boolean {
+
+    const sesion =
+      this.obtenerSesion();
+
+    return this.normalizarRol(
+      sesion?.rol
+    ) === 'VENDEDOR';
+
+  }
+
+
+  private normalizarRol(
+    rol?: string | null
+  ): string {
+
+    return (rol || '')
+      .trim()
+      .toUpperCase();
+
+  }
+
+
   cerrarSesion(): void {
 
     localStorage.removeItem(
