@@ -37,44 +37,61 @@
           <span *ngIf="!sidebarColapsado">Ventas</span>
         </a>
 
-        <div class="nav-section-title" *ngIf="!sidebarColapsado">Catálogo</div>
+        <!-- CATÁLOGO (DESPLEGABLE) -->
+        <div class="nav-group">
+          <button type="button" class="nav-group-header"
+            [class.activo]="esRutaActiva(['/admin/productos','/admin/categorias','/admin/colores','/admin/materiales','/admin/tallas'])"
+            [class.abierto]="catalogoAbierto"
+            (click)="toggleGrupo('catalogo')" title="Catálogo">
+            <i class="bi bi-box-seam-fill"></i>
+            <span class="nav-group-label" *ngIf="!sidebarColapsado">Catálogo</span>
+            <i class="bi bi-chevron-down nav-group-chevron" *ngIf="!sidebarColapsado"></i>
+          </button>
+          <div class="nav-group-items" *ngIf="catalogoAbierto && !sidebarColapsado">
+            <a routerLink="/admin/productos" routerLinkActive="active" class="menu-item" title="Productos">
+              <i class="bi bi-box-seam-fill"></i>
+              <span>Productos</span>
+            </a>
+            <a routerLink="/admin/categorias" routerLinkActive="active" class="menu-item" title="Categorías">
+              <i class="bi bi-tags-fill"></i>
+              <span>Categorías</span>
+            </a>
+            <a routerLink="/admin/colores" routerLinkActive="active" class="menu-item" title="Colores">
+              <i class="bi bi-palette-fill"></i>
+              <span>Colores</span>
+            </a>
+            <a routerLink="/admin/materiales" routerLinkActive="active" class="menu-item" title="Materiales">
+              <i class="bi bi-layers-fill"></i>
+              <span>Materiales</span>
+            </a>
+            <a routerLink="/admin/tallas" routerLinkActive="active" class="menu-item" title="Tallas">
+              <i class="bi bi-rulers"></i>
+              <span>Tallas</span>
+            </a>
+          </div>
+        </div>
 
-        <a routerLink="/admin/productos" routerLinkActive="active" class="menu-item" title="Productos">
-          <i class="bi bi-box-seam-fill"></i>
-          <span *ngIf="!sidebarColapsado">Productos</span>
-        </a>
-
-        <a routerLink="/admin/categorias" routerLinkActive="active" class="menu-item" title="Categorías">
-          <i class="bi bi-tags-fill"></i>
-          <span *ngIf="!sidebarColapsado">Categorías</span>
-        </a>
-
-        <a routerLink="/admin/colores" routerLinkActive="active" class="menu-item" title="Colores">
-          <i class="bi bi-palette-fill"></i>
-          <span *ngIf="!sidebarColapsado">Colores</span>
-        </a>
-
-        <a routerLink="/admin/materiales" routerLinkActive="active" class="menu-item" title="Materiales">
-          <i class="bi bi-layers-fill"></i>
-          <span *ngIf="!sidebarColapsado">Materiales</span>
-        </a>
-
-        <a routerLink="/admin/tallas" routerLinkActive="active" class="menu-item" title="Tallas">
-          <i class="bi bi-rulers"></i>
-          <span *ngIf="!sidebarColapsado">Tallas</span>
-        </a>
-
-        <div class="nav-section-title" *ngIf="!sidebarColapsado">Inventario</div>
-
-        <a routerLink="/admin/productos" routerLinkActive="active" class="menu-item" title="Stock">
-          <i class="bi bi-boxes"></i>
-          <span *ngIf="!sidebarColapsado">Stock</span>
-        </a>
-
-        <a routerLink="/admin/stock-critico" routerLinkActive="active" class="menu-item" title="Stock Crítico">
-          <i class="bi bi-exclamation-triangle-fill"></i>
-          <span *ngIf="!sidebarColapsado">Stock Crítico</span>
-        </a>
+        <!-- INVENTARIO (DESPLEGABLE) -->
+        <div class="nav-group">
+          <button type="button" class="nav-group-header"
+            [class.activo]="esRutaActiva(['/admin/productos','/admin/stock-critico'])"
+            [class.abierto]="inventarioAbierto"
+            (click)="toggleGrupo('inventario')" title="Inventario">
+            <i class="bi bi-boxes"></i>
+            <span class="nav-group-label" *ngIf="!sidebarColapsado">Inventario</span>
+            <i class="bi bi-chevron-down nav-group-chevron" *ngIf="!sidebarColapsado"></i>
+          </button>
+          <div class="nav-group-items" *ngIf="inventarioAbierto && !sidebarColapsado">
+            <a routerLink="/admin/productos" routerLinkActive="active" class="menu-item" title="Stock">
+              <i class="bi bi-boxes"></i>
+              <span>Stock</span>
+            </a>
+            <a routerLink="/admin/stock-critico" routerLinkActive="active" class="menu-item" title="Stock Crítico">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+              <span>Stock Crítico</span>
+            </a>
+          </div>
+        </div>
 
         <a routerLink="/admin/clientes" routerLinkActive="active" class="menu-item" title="Clientes">
           <i class="bi bi-people-fill"></i>
@@ -86,32 +103,39 @@
           <span *ngIf="!sidebarColapsado">Usuarios</span>
         </a>
 
-        <div class="nav-section-title" *ngIf="!sidebarColapsado">Reportes</div>
-
-        <a routerLink="/admin/reporte-ventas-fechas" routerLinkActive="active" class="menu-item" title="Ventas por Fechas">
-          <i class="bi bi-file-earmark-excel-fill"></i>
-          <span *ngIf="!sidebarColapsado">Ventas por Fechas</span>
-        </a>
-
-        <a routerLink="/admin/stock-critico" routerLinkActive="active" class="menu-item" title="Stock Valorizado">
-          <i class="bi bi-cash-stack"></i>
-          <span *ngIf="!sidebarColapsado">Stock Valorizado</span>
-        </a>
-
-        <a routerLink="/admin/reporte-vendedores" routerLinkActive="active" class="menu-item" title="Rendimiento Vendedores">
-          <i class="bi bi-person-badge"></i>
-          <span *ngIf="!sidebarColapsado">Rendimiento Vendedores</span>
-        </a>
-
-        <a routerLink="/admin/reporte-clientes-frecuentes" routerLinkActive="active" class="menu-item" title="Clientes Frecuentes">
-          <i class="bi bi-star-fill"></i>
-          <span *ngIf="!sidebarColapsado">Clientes Frecuentes</span>
-        </a>
-
-        <a routerLink="/admin/reporte-rotacion" routerLinkActive="active" class="menu-item" title="Rotación de Productos">
-          <i class="bi bi-arrow-repeat"></i>
-          <span *ngIf="!sidebarColapsado">Rotación de Productos</span>
-        </a>
+        <!-- REPORTES (DESPLEGABLE) -->
+        <div class="nav-group">
+          <button type="button" class="nav-group-header"
+            [class.activo]="esRutaActiva(['/admin/reporte-ventas-fechas','/admin/stock-critico','/admin/reporte-vendedores','/admin/reporte-clientes-frecuentes','/admin/reporte-rotacion'])"
+            [class.abierto]="reportesAbierto"
+            (click)="toggleGrupo('reportes')" title="Reportes">
+            <i class="bi bi-graph-up-arrow"></i>
+            <span class="nav-group-label" *ngIf="!sidebarColapsado">Reportes</span>
+            <i class="bi bi-chevron-down nav-group-chevron" *ngIf="!sidebarColapsado"></i>
+          </button>
+          <div class="nav-group-items" *ngIf="reportesAbierto && !sidebarColapsado">
+            <a routerLink="/admin/reporte-ventas-fechas" routerLinkActive="active" class="menu-item" title="Ventas por Fechas">
+              <i class="bi bi-file-earmark-excel-fill"></i>
+              <span>Ventas por Fechas</span>
+            </a>
+            <a routerLink="/admin/stock-critico" routerLinkActive="active" class="menu-item" title="Stock Valorizado">
+              <i class="bi bi-cash-stack"></i>
+              <span>Stock Valorizado</span>
+            </a>
+            <a routerLink="/admin/reporte-vendedores" routerLinkActive="active" class="menu-item" title="Rendimiento Vendedores">
+              <i class="bi bi-person-badge"></i>
+              <span>Rendimiento Vendedores</span>
+            </a>
+            <a routerLink="/admin/reporte-clientes-frecuentes" routerLinkActive="active" class="menu-item" title="Clientes Frecuentes">
+              <i class="bi bi-star-fill"></i>
+              <span>Clientes Frecuentes</span>
+            </a>
+            <a routerLink="/admin/reporte-rotacion" routerLinkActive="active" class="menu-item" title="Rotación de Productos">
+              <i class="bi bi-arrow-repeat"></i>
+              <span>Rotación de Productos</span>
+            </a>
+          </div>
+        </div>
 
       </ng-container>
 

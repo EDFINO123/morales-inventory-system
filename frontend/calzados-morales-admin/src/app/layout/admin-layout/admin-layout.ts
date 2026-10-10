@@ -44,6 +44,11 @@ export class AdminLayout implements OnInit {
   mostrarModalPerfil: boolean = false;
   mostrarClavePerfil: boolean = false;
 
+  // ESTADO DE LOS MENÚS DESPLEGABLES DEL ADMIN
+  catalogoAbierto: boolean = false;
+  inventarioAbierto: boolean = false;
+  reportesAbierto: boolean = false;
+
   perfilActual = {
     nombre: '',
     clave: ''
@@ -208,6 +213,32 @@ export class AdminLayout implements OnInit {
 
   get esAdmin(): boolean {
     return this.authService.esAdmin();
+  }
+
+  esRutaActiva(prefijos: string[]): boolean {
+    const url = this.router.url;
+    return prefijos.some(prefijo => url.startsWith(prefijo));
+  }
+
+  toggleGrupo(grupo: 'catalogo' | 'inventario' | 'reportes'): void {
+    if (this.sidebarColapsado) {
+      this.sidebarColapsado = false;
+      this.catalogoAbierto = grupo === 'catalogo';
+      this.inventarioAbierto = grupo === 'inventario';
+      this.reportesAbierto = grupo === 'reportes';
+      this.cd.detectChanges();
+      return;
+    }
+
+    if (grupo === 'catalogo') {
+      this.catalogoAbierto = !this.catalogoAbierto;
+    } else if (grupo === 'inventario') {
+      this.inventarioAbierto = !this.inventarioAbierto;
+    } else {
+      this.reportesAbierto = !this.reportesAbierto;
+    }
+
+    this.cd.detectChanges();
   }
 
   get inicialUsuario(): string {

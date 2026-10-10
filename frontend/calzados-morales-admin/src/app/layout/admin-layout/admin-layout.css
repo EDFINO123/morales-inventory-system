@@ -171,6 +171,90 @@
 }
 
 /* ============================================================
+   GRUPOS DESPLEGABLES (CATÁLOGO / INVENTARIO / REPORTES)
+   ============================================================ */
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-group-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 13px;
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--paper);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.18s ease, background 0.18s ease;
+}
+
+.nav-group-header i {
+  font-size: 16px;
+  color: var(--paper) !important;
+  transition: color 0.18s ease;
+}
+
+.nav-group-header:hover {
+  border-color: var(--paper);
+  transform: translateX(4px);
+  color: var(--paper);
+}
+
+.nav-group-header.activo {
+  background: var(--acid);
+  color: var(--ink);
+  border-color: var(--paper);
+  box-shadow: 4px 4px 0 var(--paper);
+  font-weight: 900;
+}
+
+.nav-group-header.activo i {
+  color: var(--ink) !important;
+}
+
+.nav-group-label {
+  flex: 1;
+}
+
+.nav-group-chevron {
+  font-size: 12px !important;
+  transition: transform 0.2s ease;
+}
+
+.nav-group-header.abierto .nav-group-chevron {
+  transform: rotate(180deg);
+}
+
+.nav-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 10px;
+  margin-left: 12px;
+  border-left: 2px solid rgba(255, 255, 255, 0.18);
+}
+
+.nav-group-items .menu-item {
+  padding: 9px 12px;
+  font-size: 12px;
+}
+
+.admin-container.sidebar-collapsed .nav-group-header {
+  justify-content: center;
+  padding: 12px 0;
+}
+
+/* ============================================================
    MAIN + HEADER
    ============================================================ */
 
