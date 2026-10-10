@@ -187,7 +187,7 @@ export class AdminLayout implements OnInit {
       next: () => {
         if (this.usuario) {
           this.usuario.nombre = nuevoNombre;
-          localStorage.setItem('usuario', JSON.stringify(this.usuario));
+          localStorage.setItem('usuarioSesion', JSON.stringify(this.usuario));
         }
 
         this.cerrarPerfil();

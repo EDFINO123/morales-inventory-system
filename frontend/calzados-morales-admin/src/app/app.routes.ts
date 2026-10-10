@@ -25,6 +25,7 @@ import { StockMultiTalla } from './pages/stock-multitalla/stock-multitalla';
 import { ComisionesCiclo } from './pages/comisiones-ciclo/comisiones-ciclo'; 
 import { MisClientes } from './pages/mis-clientes/mis-clientes'; 
 import { MiHistorialComprobantes } from './pages/mi-historial-comprobantes/mi-historial-comprobantes'; // 5to Reporte: Historial de Comprobantes
+import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -39,6 +40,7 @@ export const routes: Routes = [
   {
     path: 'admin',
     component: AdminLayout,
+    canActivate: [authGuard],
     children: [
       {
         path: '',

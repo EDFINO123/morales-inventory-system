@@ -21,4 +21,16 @@ export class ReporteService {
       responseType: 'blob'
     });
   }
+
+  descargarCatalogo(tipo: 'excel' | 'pdf', ids: string, categoriaId: string, filtro: string): Observable<Blob> {
+    const params = new HttpParams()
+      .set('ids', ids)
+      .set('categoriaId', categoriaId)
+      .set('filtro', filtro);
+
+    return this.http.get(`${this.apiUrl}/${tipo}/catalogo`, {
+      params,
+      responseType: 'blob'
+    });
+  }
 }

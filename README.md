@@ -68,8 +68,9 @@ El proyecto continúa en desarrollo.
 
 ### Fase 7 — Reportes y dashboard
 
-- **reporte-service** (nuevo, puerto 8085): `GET /api/dashboard/admin` y `GET /api/reportes/json/{ventas|stock-valorizado|rendimiento-vendedores|clientes-frecuentes|rotacion-productos}`; exportación `GET /api/reportes/excel/{...}` y `GET /api/reportes/pdf/catalogo`. Seguridad: los endpoints `/api/dashboard/**` y `/api/reportes/**` requieren `ROLE_ADMINISTRADOR` (el token JWT se propaga a los servicios consultados vía Feign); el frontend aún no adjunta el token automáticamente (se cablea en F7-3).
+- **reporte-service** (nuevo, puerto 8085): `GET /api/dashboard/admin` y `GET /api/reportes/json/{ventas|stock-valorizado|rendimiento-vendedores|clientes-frecuentes|rotacion-productos}`; exportación `GET /api/reportes/excel/{...}` y `GET /api/reportes/pdf/catalogo`. Seguridad: los endpoints `/api/dashboard/**` y `/api/reportes/**` requieren `ROLE_ADMINISTRADOR` (el token JWT se propaga a los servicios consultados vía Feign).
 - **sales-service**: nuevo endpoint read-only `GET /api/ventas/consulta?inicio&fin` con detalle de ventas, cliente y líneas.
+- **Frontend admin**: interceptor HTTP que adjunta el JWT (`Authorization: Bearer`) a cada petición, guard de rutas `/admin` y exportación del catálogo (Excel/PDF) mediante descarga autenticada (blob) en vez de `window.open`; el dashboard, los 5 reportes y las exportaciones consumen los endpoints reales del gateway.
 
 ### Próximos pasos (candidatos)
 - Resiliencia de circuitos (Resilience4j)

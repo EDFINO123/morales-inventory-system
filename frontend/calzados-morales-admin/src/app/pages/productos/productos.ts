@@ -25,6 +25,7 @@ import { CategoriaService } from '../../core/services/categoria';
 import { ColorService } from '../../core/services/color';
 import { MaterialService } from '../../core/services/material';
 import { AuthService } from '../../core/services/auth';
+import { ReporteService } from '../../core/services/reporte';
 
 import Swal from 'sweetalert2';
 
@@ -98,6 +99,7 @@ export class Productos implements OnInit {
     private materialService: MaterialService,
     private tallaService: TallaService,
     private authService: AuthService,
+    private reporteService: ReporteService,
     private cd: ChangeDetectorRef
   ) {
     const sesion = this.authService.obtenerSesion();
@@ -251,16 +253,29 @@ export class Productos implements OnInit {
     const catId = this.idCategoriaFiltroExport ? this.idCategoriaFiltroExport : '';
     const busquedaTxt = this.busqueda ? encodeURIComponent(this.busqueda.trim()) : '';
 
-    const endpoint = this.tipoExportacionPendiente === 'excel' ? 'excel/catalogo' : 'pdf/catalogo';
-    const url = `http://localhost:8080/api/reportes/${endpoint}?ids=${ids}&categoriaId=${catId}&filtro=${busquedaTxt}`;
-    
-    window.open(url, '_blank');
-    this.cerrarModalExportar();
+    this.reporteService.descargarCatalogo(this.tipoExportacionPendiente, ids, String(catId), busquedaTxt).subscribe({
+      next: (blob) => {
+        const urlObjeto = window.URL.createObjectURL(blob);
 
-    // Apagamos los estados de carga inmediatamente después de abrir la ventana de descarga
-    this.cargandoExcel = false;
-    this.cargandoPdf = false;
-    this.cd.detectChanges();
+        if (this.tipoExportacionPendiente === 'excel') {
+          const link = document.createElement('a');
+          link.href = urlObjeto;
+          link.download = 'Catalogo_Productos.xlsx';
+          link.click();
+          window.URL.revokeObjectURL(urlObjeto);
+        } else {
+          window.open(urlObjeto, '_blank');
+          setTimeout(() => window.URL.revokeObjectURL(urlObjeto), 5000);
+        }
+
+        this.cerrarModalExportar();
+      },
+      error: (error) => {
+        console.error('Error al exportar catálogo:', error);
+        this.cerrarModalExportar();
+        Swal.fire('Error', 'No se pudo exportar el catálogo. Verifique su sesión.', 'error');
+      }
+    });
   }
 
   // ==========================================
