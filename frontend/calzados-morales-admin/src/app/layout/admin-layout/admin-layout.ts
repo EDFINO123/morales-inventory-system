@@ -215,11 +215,6 @@ export class AdminLayout implements OnInit {
     return this.authService.esAdmin();
   }
 
-  esRutaActiva(prefijos: string[]): boolean {
-    const url = this.router.url;
-    return prefijos.some(prefijo => url.startsWith(prefijo));
-  }
-
   toggleGrupo(grupo: 'catalogo' | 'inventario' | 'reportes'): void {
     if (this.sidebarColapsado) {
       this.sidebarColapsado = false;

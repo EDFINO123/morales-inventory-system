@@ -211,18 +211,6 @@
   color: var(--paper);
 }
 
-/* Grupo padre activo: indicio sutil (NO el bloque verde completo) */
-.nav-group-header.activo {
-  background: rgba(200, 255, 0, 0.08);
-  border-color: var(--acid);
-  color: var(--acid);
-  font-weight: 900;
-}
-
-.nav-group-header.activo i {
-  color: var(--acid) !important;
-}
-
 .nav-group-label {
   flex: 1;
 }

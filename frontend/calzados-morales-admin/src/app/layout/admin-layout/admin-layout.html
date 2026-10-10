@@ -44,7 +44,6 @@
         <!-- CATÁLOGO (DESPLEGABLE) -->
         <div class="nav-group">
           <button type="button" class="nav-group-header"
-            [class.activo]="esRutaActiva(['/admin/productos','/admin/categorias','/admin/colores','/admin/materiales','/admin/tallas'])"
             [class.abierto]="catalogoAbierto"
             (click)="toggleGrupo('catalogo')" title="Catálogo">
             <i class="bi bi-box-seam-fill"></i>
@@ -78,7 +77,6 @@
         <!-- INVENTARIO (DESPLEGABLE) -->
         <div class="nav-group">
           <button type="button" class="nav-group-header"
-            [class.activo]="esRutaActiva(['/admin/productos','/admin/stock-critico'])"
             [class.abierto]="inventarioAbierto"
             (click)="toggleGrupo('inventario')" title="Inventario">
             <i class="bi bi-boxes"></i>
@@ -112,7 +110,6 @@
         <!-- REPORTES (DESPLEGABLE) -->
         <div class="nav-group">
           <button type="button" class="nav-group-header"
-            [class.activo]="esRutaActiva(['/admin/reporte-ventas-fechas','/admin/stock-critico','/admin/reporte-vendedores','/admin/reporte-clientes-frecuentes','/admin/reporte-rotacion'])"
             [class.abierto]="reportesAbierto"
             (click)="toggleGrupo('reportes')" title="Reportes">
             <i class="bi bi-graph-up-arrow"></i>
