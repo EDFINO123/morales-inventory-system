@@ -2,7 +2,7 @@
 
 Sistema web de gestión comercial e inventario desarrollado como evolución de una arquitectura monolítica hacia microservicios.
 
-El proyecto nació como un backend monolítico y se ha ido descomponiendo en servicios independientes (con su propia base de datos) que se comunican de forma sincrónica (OpenFeign + Eureka) y asincrónica (RabbitMQ).
+El proyecto nació como un backend monolítico y se ha ido descomponiendo en servicios independientes (con su propia base de datos) que se comunican de forma sincrónica (OpenFeign + Eureka) y asincrónica (RabbitMQ). Todo el tráfico proveniente del frontend entra por un único punto (API Gateway) que enruta hacia los microservicios según el contexto.
 
 ## Tecnologías
 
@@ -10,6 +10,7 @@ El proyecto nació como un backend monolítico y se ha ido descomponiendo en ser
 - Java
 - Spring Boot
 - Spring Cloud
+- Spring Cloud Gateway
 - Netflix Eureka
 - OpenFeign
 - RabbitMQ
@@ -30,6 +31,7 @@ La estructura del repositorio es:
 ```
 CALZADOSMORALES-DAWII/
 ├── backend/
+│   ├── gateway-service/
 │   ├── eureka-server/
 │   ├── auth-service/
 │   ├── catalog-service/
@@ -42,6 +44,7 @@ CALZADOSMORALES-DAWII/
 
 | Servicio | Responsabilidad |
 | --- | --- |
+| **gateway-service** | API Gateway: punto único de entrada del frontend (puerto 8080). Enruta el tráfico hacia los microservicios por contexto y centraliza la configuración CORS. |
 | **eureka-server** | Service discovery: servidor Eureka central donde se registran el resto de servicios (puerto 8761). |
 | **auth-service** | Autenticación y gestión de usuarios y roles. Emite los tokens JWT usados por el resto de servicios. |
 | **catalog-service** | Catálogo de productos, tallas, categorías, colores, materiales e imágenes; control de stock por producto-talla. |
@@ -53,7 +56,6 @@ CALZADOSMORALES-DAWII/
 El proyecto continúa en desarrollo.
 
 ### Próximos pasos (candidatos)
-- API Gateway
 - Resiliencia de circuitos (Resilience4j)
 - Métricas y monitoreo (Spring Boot Actuator)
 - Contenedores y despliegue con Docker
