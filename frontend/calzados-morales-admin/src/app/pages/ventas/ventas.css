@@ -1,282 +1,187 @@
+/* ============================================================
+   PUNTO DE VENTA (POS) — neo-brutalista (Fase 7)
+   ============================================================ */
+
 .pagina-ventas {
   width: 100%;
-  padding: 10px 0;
 }
 
-/* ENCABEZADO */
+/* ENCABEZADO DE PÁGINA */
 .encabezado {
-  margin-bottom: 20px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 3px solid var(--ink);
 }
-
 .encabezado h2 {
   margin: 0;
-  font-size: 28px;
-  font-weight: 700;
-  color: #1e293b;
+  font-size: 26px;
+  font-weight: 1000;
+  letter-spacing: -0.6px;
+  text-transform: uppercase;
+}
+.encabezado p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* CARGA */
+.cargando {
+  padding: 54px 20px;
+  text-align: center;
+}
+.cargando p {
+  margin-top: 10px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* TARJETAS KPI */
+.kpi-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: var(--border);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  height: 100%;
+}
+.kpi-icon {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  border: 2px solid var(--ink);
+  background: var(--acid);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.kpi-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kpi-info span {
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.kpi-info h4 {
+  margin: 3px 0 0;
+  font-size: 20px;
+  font-weight: 1000;
   letter-spacing: -0.5px;
 }
 
-.encabezado p {
-  margin: 4px 0 0;
-  color: #64748b;
-  font-size: 14px;
-}
-
-/* TARJETAS KPI (RESUMEN RÁPIDO) */
-.kpi-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
-}
-
-.kpi-icon {
-  width: 45px;
-  height: 45px;
-  border-radius: 12px;
-  background: #eff6ff;
-  color: #2563eb;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  flex-shrink: 0;
-}
-
-.kpi-info span {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  color: #64748b;
-  text-transform: uppercase;
-}
-
-.kpi-info h4 {
-  margin: 2px 0 0;
-  font-size: 20px;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-/* CARDS DE SECCIÓN */
+/* TARJETAS DE SECCIÓN POS */
 .venta-card {
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  overflow: visible !important; /* Vital para que la lista de sugerencias flote libremente fuera de la tarjeta */
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-  background: #ffffff;
   margin-bottom: 20px;
 }
-
 .venta-card .card-header {
-  padding: 14px 20px;
-  background: #f8fafc;
-  color: #0f172a;
-  border-bottom: 1px solid #e2e8f0;
-  font-weight: 600;
-  font-size: 15px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+.venta-card .card-header i {
+  font-size: 15px;
 }
 
-.venta-card .card-body {
-  padding: 20px;
-  overflow: visible !important;
-}
-
-/* BUSCADOR DE PRODUCTOS CON AUTOCOMPLETADO MEJORADO */
+/* SUGERENCIAS (DROPDOWN DE BÚSQUEDA) */
 .buscador-productos-wrapper {
   position: relative;
 }
-
 .lista-sugerencias {
   position: absolute;
-  top: calc(100% + 6px);
+  top: 100%;
   left: 0;
-  width: 100%;
-  max-height: 250px;
+  right: 0;
+  z-index: 40;
+  margin-top: 4px;
+  max-height: 260px;
   overflow-y: auto;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.15);
-  z-index: 9999;
-  padding: 6px;
+  background: var(--paper);
+  border: var(--border);
+  box-shadow: 6px 6px 0 var(--ink);
 }
-
 .sugerencia-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 10px 14px;
-  font-size: 13.5px;
+  border-bottom: 1px solid var(--gray);
   cursor: pointer;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-radius: 8px;
-  transition: all 0.15s ease;
+  font-size: 13px;
 }
-
+.sugerencia-item:last-child {
+  border-bottom: 0;
+}
 .sugerencia-item:hover {
-  background-color: #eff6ff;
-  color: #2563eb;
+  background: var(--acid);
 }
 
-/* STOCK */
+/* INDICADOR DE STOCK */
 .stock-box {
-  min-height: 38px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  font-weight: 700;
-  border: 1px solid transparent;
-}
-
-.stock-disponible {
-  background: #dcfce7;
-  color: #15803d;
-  border-color: #bbf7d0;
-}
-
-.stock-bajo {
-  background: #ffedd5;
-  color: #c2410c;
-  border-color: #fed7aa;
-}
-
-.stock-cero {
-  background: #fee2e2;
-  color: #b91c1c;
-  border-color: #fecaca;
-}
-
-/* PRODUCTO INFO */
-.producto-info {
-  padding: 14px 18px;
-  border-radius: 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 15px;
+  place-items: center;
+  min-height: 42px;
+  border: 2px solid var(--ink);
+  font-size: 16px;
+  font-weight: 1000;
+  box-shadow: 3px 3px 0 var(--ink);
 }
+.stock-disponible { background: var(--acid); color: var(--ink); }
+.stock-bajo { background: #ffd33d; color: var(--ink); }
+.stock-cero { background: var(--danger); color: var(--paper); }
 
-.producto-info div {
-  display: flex;
-  flex-direction: column;
+/* DETALLE DE VENTA */
+.carrito-header {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
 }
-
-.producto-info small {
-  color: #64748b;
-  margin-bottom: 2px;
-  font-size: 11.5px;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-
-.producto-info strong {
-  color: #1e293b;
-  font-size: 14px;
-}
-
-/* TABLA CARRITO */
-.table thead th {
-  padding: 12px 14px;
-  background: #f8fafc;
-  color: #475569;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-bottom: 2px solid #e2e8f0;
-  border-top: none;
-}
-
-.table tbody td {
-  padding: 12px 14px;
-  vertical-align: middle;
-  color: #334155;
-  font-size: 13.5px;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.carrito-vacio-icono {
-  font-size: 35px;
-  display: block;
-  color: #94a3b8;
-}
-
-/* TOTAL BLOQUE OSCURO ELEGANTE */
-.total-container-pos {
-  padding: 18px 20px;
-  background: #0f172a;
-  color: #ffffff;
-  border-radius: 12px;
-  display: flex;
-  justify-content: space-between;
+.carrito-header span {
+  display: inline-flex;
   align-items: center;
-  margin-top: 15px;
+  gap: 6px;
 }
 
+/* TOTAL */
+.total-container-pos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: var(--border);
+  background: var(--acid);
+  box-shadow: 4px 4px 0 var(--ink);
+}
 .total-container-pos span {
-  font-size: 14px;
-  font-weight: 600;
-  color: #94a3b8;
-  letter-spacing: 0.5px;
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
-
 .total-container-pos strong {
-  font-size: 26px;
-  color: #4ade80;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 1000;
+  letter-spacing: -0.6px;
 }
 
-/* BOTÓN REGISTRAR */
 .acciones-venta .btn {
-  border-radius: 12px;
-  padding: 14px 20px;
-  font-weight: 600;
-  font-size: 15px;
-}
-
-/* INPUTS */
-.form-select, .form-control {
-  border-radius: 10px !important;
-  border: 1px solid #cbd5e1 !important;
-  padding: 9px 12px !important;
-  font-size: 13.5px !important;
-  color: #334155 !important;
-  background-color: #f8fafc !important;
-  transition: all 0.2s ease-in-out !important;
-}
-
-.form-select:focus, .form-control:focus {
-  background-color: #ffffff !important;
-  border-color: #2563eb !important;
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12) !important;
-  outline: none !important;
-}
-
-/* CARGANDO */
-.cargando {
-  padding: 50px;
-  text-align: center;
-}
-
-.cargando p {
-  margin-top: 10px;
-  color: #64748b;
-}
-
-/* RESPONSIVE */
-@media (max-width: 992px) {
-  .producto-info {
-    grid-template-columns: 1fr;
-  }
+  padding: 12px 16px;
+  font-size: 14px;
 }

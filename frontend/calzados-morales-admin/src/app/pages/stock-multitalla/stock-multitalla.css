@@ -1,120 +1,155 @@
+/* ============================================================
+   CONSULTA DE STOCK MULTI-TALLA — neo-brutalista (Fase 7)
+   ============================================================ */
+
 .pagina-materiales {
-  padding: 1.5rem;
-  background-color: #f8fafc;
-  min-height: 100vh;
+  width: 100%;
+}
+.pagina-materiales h2 {
+  font-size: 24px;
+  font-weight: 1000;
+  letter-spacing: -0.5px;
+  text-transform: uppercase;
 }
 
-.encabezado h2 {
-  font-weight: 700;
-  color: #1e293b;
-  font-size: 1.5rem;
-}
+/* KPI cards con acento lateral */
+.pagina-materiales .card.border-start { border-left: 8px solid var(--ink) !important; }
+.pagina-materiales .card.border-start.border-primary { border-left-color: var(--blue) !important; }
+.pagina-materiales .card.border-start.border-success { border-left-color: var(--ok) !important; }
+.pagina-materiales .card.border-start.border-danger { border-left-color: var(--danger) !important; }
 
-.subtitulo {
-  color: #64748b;
-  font-size: 0.875rem;
-}
-
-/* Buscador Estilizado */
+/* BUSCADOR */
 .buscador-container {
   position: relative;
   display: flex;
   align-items: center;
 }
-
-.buscador-container i.bi-search {
-  position: absolute;
-  left: 1rem;
-  color: #94a3b8;
-}
-
 .buscador-input {
-  padding-left: 2.5rem;
-  padding-right: 2.5rem;
-  border-radius: 0.75rem;
-  border: 1px solid #e2e8f0;
-  background-color: #f8fafc;
-  height: 45px;
-  font-size: 0.9rem;
+  padding-left: 40px !important;
+  padding-right: 40px !important;
 }
-
-.buscador-input:focus {
-  background-color: #fff;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
-}
-
 .btn-limpiar-busqueda {
-  position: absolute;
-  right: 0.75rem;
-  background: transparent;
-  border: none;
-  color: #94a3b8;
-  font-size: 1.2rem;
   cursor: pointer;
+  color: var(--ink) !important;
+}
+.btn-limpiar-busqueda i {
+  color: var(--ink) !important;
 }
 
-.btn-limpiar-busqueda:hover {
-  color: #1e293b;
+/* TARJETA-LISTA (matriz) */
+.lista-card {
+  background: var(--paper);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
 }
 
-/* Tabla Matricial y Cabeceras */
-.table th {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #475569;
-  letter-spacing: 0.03em;
-  background-color: #f8fafc !important;
-  border-bottom: 2px solid #e2e8f0;
-  padding: 1rem;
+/* CARGA */
+.cargando {
+  padding: 54px 20px;
+  text-align: center;
+}
+.cargando p {
+  margin-top: 10px;
+  color: var(--muted);
+  font-weight: 600;
 }
 
-.table td {
-  padding: 1rem;
-  font-size: 0.9rem;
-  color: #334155;
-  border-bottom: 1px solid #f1f5f9;
+/* TABLA MATRICIAL */
+.custom-matrix-table {
+  min-width: 720px;
 }
-
-.table-responsive {
-  border-radius: 1rem;
+.custom-matrix-table th,
+.custom-matrix-table td {
+  text-align: center;
 }
-
-/* Columna fija (Sticky) limpia y sin fondos negros */
+.custom-matrix-table thead th {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  border-bottom: 2px solid var(--ink) !important;
+  font-size: 10px;
+}
 .sticky-col {
   position: sticky;
   left: 0;
-  z-index: 2;
-  background-color: #ffffff !important;
-  box-shadow: 3px 0 6px rgba(0, 0, 0, 0.04);
-}
-
-/* Asegurar que la cabecera sticky mantenga el fondo correcto */
-thead th.sticky-col {
-  background-color: #f8fafc !important;
   z-index: 3;
+  background: var(--paper);
+  border-right: 2px solid var(--ink);
 }
-
-/* Efecto interactivo al pasar el mouse por las filas de la tabla */
+.custom-matrix-table tbody tr:hover .sticky-col {
+  background: #f3ffd1;
+}
 .fila-interactiva {
   cursor: pointer;
-  transition: background-color 0.2s ease;
 }
-
 .fila-interactiva:hover {
-  background-color: #f1f5f9 !important;
+  background: #f3ffd1 !important;
 }
-
-.fila-interactiva:hover .sticky-col {
-  background-color: #f1f5f9 !important;
+.icon-box {
+  flex-shrink: 0;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
 }
-
-/* Icono de ojo que aparece sutilmente al pasar el cursor */
 .icono-ver-foto {
-  opacity: 0.3;
-  transition: opacity 0.2s ease;
+  transition: transform 0.12s ease;
+}
+.fila-interactiva:hover .icono-ver-foto {
+  transform: scale(1.2);
 }
 
-.fila-interactiva:hover .icono-ver-foto {
-  opacity: 1;
+/* PIE */
+.paginacion-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.paginacion-info {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* ============================================================
+   MODAL DE DETALLE (estructura Bootstrap)
+   ============================================================ */
+.modal.fade.show {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border: 0 !important;
+  box-shadow: none !important;
+  max-width: none !important;
+  max-height: none !important;
+  background: rgba(17, 17, 17, 0.55) !important;
+  backdrop-filter: blur(3px);
+}
+.modal-dialog {
+  width: 100%;
+  max-width: 540px;
+}
+.modal-content {
+  background: var(--paper);
+  border: 3px solid var(--ink) !important;
+  box-shadow: 12px 12px 0 var(--ink);
+  overflow: hidden;
+}
+.modal .img-container {
+  border: 2px dashed var(--ink) !important;
+  background: var(--bg) !important;
+}
+.modal .btn-close {
+  display: grid;
+  place-items: center;
+}
+.modal .btn-close::before {
+  content: "\2715";
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
 }

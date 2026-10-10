@@ -1040,6 +1040,300 @@ code {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* ============================================================
+   FASE 7 — COMPATIBILIDAD Y UTILIDADES ADMIN
+   (traduce utilidades heredadas a la identidad neo-brutalista)
+   ============================================================ */
+
+/* Fondos */
+.bg-white { background: var(--paper) !important; }
+.bg-light { background: #efece3 !important; }
+.bg-dark { background: var(--ink) !important; color: var(--paper) !important; }
+.bg-secondary-subtle { background: var(--gray) !important; }
+.bg-primary-subtle { background: #cfe0ff !important; }
+.bg-success-subtle { background: #d7f5e2 !important; }
+.bg-danger-subtle { background: #ffdcd7 !important; }
+.bg-warning-subtle { background: var(--warn) !important; }
+
+/* Texto extra */
+.text-warning-emphasis { color: #b7791f !important; }
+.text-purple { color: #7c3aed !important; }
+.fw-medium { font-weight: 600 !important; }
+
+/* Bordes neo consistentes, incluso sobre utilidades "border-0" */
+.card.border-0 { border: var(--border) !important; }
+.border-start { border-left: var(--border) !important; }
+.border-light { border-color: var(--ink) !important; }
+.border-primary { border-color: var(--blue) !important; }
+.border-success { border-color: var(--ok) !important; }
+.border-danger { border-color: var(--danger) !important; }
+.border-warning-subtle { border-color: var(--ink) !important; }
+.border-primary-subtle { border-color: var(--ink) !important; }
+.border-dashed { border-style: dashed !important; }
+
+/* Sombras */
+.shadow-inner { box-shadow: inset 4px 4px 0 rgba(17, 17, 17, 0.12) !important; }
+
+/* Posición (compat) */
+.top-0 { top: 0 !important; }
+.top-50 { top: 50% !important; }
+.bottom-0 { bottom: 0 !important; }
+.start-0 { left: 0 !important; }
+.start-50 { left: 50% !important; }
+.end-0 { right: 0 !important; }
+.translate-middle-y { transform: translateY(-50%) !important; }
+.translate-middle { transform: translate(-50%, -50%) !important; }
+
+/* Varios */
+.text-nowrap { white-space: nowrap !important; }
+.object-fit-contain { object-fit: contain !important; }
+.tracking-wider { letter-spacing: 0.12em !important; }
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0);
+  white-space: nowrap; border: 0;
+}
+.opacity-25 { opacity: 0.25 !important; }
+.opacity-50 { opacity: 0.5 !important; }
+.opacity-70 { opacity: 0.7 !important; }
+.opacity-75 { opacity: 0.75 !important; }
+
+/* Badges de estado con variantes "subtle" */
+.badge.bg-success-subtle { background: var(--acid) !important; color: var(--ink) !important; }
+.badge.bg-danger-subtle { background: var(--danger) !important; color: var(--paper) !important; }
+.badge.bg-warning-subtle { background: #ffd33d !important; color: var(--ink) !important; }
+.badge.bg-primary-subtle { background: #cfe0ff !important; color: var(--ink) !important; }
+.badge.bg-secondary-subtle { background: var(--gray) !important; color: var(--ink) !important; }
+
+/* Barras de progreso neo */
+.progress {
+  height: 12px !important;
+  background: var(--gray) !important;
+  border: 2px solid var(--ink);
+  border-radius: 0 !important;
+  overflow: hidden;
+}
+.progress-bar {
+  background: var(--acid) !important;
+  color: var(--ink) !important;
+  transition: width 0.3s ease;
+}
+.progress-bar.bg-success { background: var(--ok) !important; }
+.progress-bar.bg-warning { background: #ffd33d !important; }
+.progress-bar.bg-danger { background: var(--danger) !important; }
+
+/* ============================================================
+   FASE 7 — SISTEMA DE REJILLA Y UTILIDADES FALTANTES
+   (equivalente mínimo de Bootstrap 5 adaptado al neo-brutalismo)
+   ============================================================ */
+
+/* Contenedores */
+.container,
+.container-fluid {
+  width: 100%;
+  padding-right: 12px;
+  padding-left: 12px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+/* Filas con gutters */
+.row {
+  --nx-gutter-x: 1.5rem;
+  --nx-gutter-y: 0;
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: calc(-1 * var(--nx-gutter-y));
+  margin-right: calc(-0.5 * var(--nx-gutter-x));
+  margin-left: calc(-0.5 * var(--nx-gutter-x));
+}
+.row > * {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 100%;
+  padding-right: calc(var(--nx-gutter-x) * 0.5);
+  padding-left: calc(var(--nx-gutter-x) * 0.5);
+  margin-top: var(--nx-gutter-y);
+}
+
+.g-0 { --nx-gutter-x: 0; --nx-gutter-y: 0; }
+.g-1 { --nx-gutter-x: 0.25rem; --nx-gutter-y: 0.25rem; }
+.g-2 { --nx-gutter-x: 0.5rem; --nx-gutter-y: 0.5rem; }
+.g-3 { --nx-gutter-x: 1rem; --nx-gutter-y: 1rem; }
+.g-4 { --nx-gutter-x: 1.5rem; --nx-gutter-y: 1.5rem; }
+.g-5 { --nx-gutter-x: 3rem; --nx-gutter-y: 3rem; }
+.gx-2 { --nx-gutter-x: 0.5rem; }
+.gx-3 { --nx-gutter-x: 1rem; }
+.gx-4 { --nx-gutter-x: 1.5rem; }
+.gy-2 { --nx-gutter-y: 0.5rem; }
+.gy-3 { --nx-gutter-y: 1rem; }
+.gy-4 { --nx-gutter-y: 1.5rem; }
+
+/* Columnas base */
+.col { flex: 1 0 0%; }
+.col-auto { flex: 0 0 auto; width: auto; }
+.col-1 { flex: 0 0 auto; width: 8.33333333%; }
+.col-2 { flex: 0 0 auto; width: 16.66666667%; }
+.col-3 { flex: 0 0 auto; width: 25%; }
+.col-4 { flex: 0 0 auto; width: 33.33333333%; }
+.col-5 { flex: 0 0 auto; width: 41.66666667%; }
+.col-6 { flex: 0 0 auto; width: 50%; }
+.col-7 { flex: 0 0 auto; width: 58.33333333%; }
+.col-8 { flex: 0 0 auto; width: 66.66666667%; }
+.col-9 { flex: 0 0 auto; width: 75%; }
+.col-10 { flex: 0 0 auto; width: 83.33333333%; }
+.col-11 { flex: 0 0 auto; width: 91.66666667%; }
+.col-12 { flex: 0 0 auto; width: 100%; }
+
+@media (min-width: 576px) {
+  .col-sm-1 { flex: 0 0 auto; width: 8.33333333%; }
+  .col-sm-2 { flex: 0 0 auto; width: 16.66666667%; }
+  .col-sm-3 { flex: 0 0 auto; width: 25%; }
+  .col-sm-4 { flex: 0 0 auto; width: 33.33333333%; }
+  .col-sm-5 { flex: 0 0 auto; width: 41.66666667%; }
+  .col-sm-6 { flex: 0 0 auto; width: 50%; }
+  .col-sm-7 { flex: 0 0 auto; width: 58.33333333%; }
+  .col-sm-8 { flex: 0 0 auto; width: 66.66666667%; }
+  .col-sm-9 { flex: 0 0 auto; width: 75%; }
+  .col-sm-10 { flex: 0 0 auto; width: 83.33333333%; }
+  .col-sm-11 { flex: 0 0 auto; width: 91.66666667%; }
+  .col-sm-12 { flex: 0 0 auto; width: 100%; }
+}
+
+@media (min-width: 768px) {
+  .col-md-1 { flex: 0 0 auto; width: 8.33333333%; }
+  .col-md-2 { flex: 0 0 auto; width: 16.66666667%; }
+  .col-md-3 { flex: 0 0 auto; width: 25%; }
+  .col-md-4 { flex: 0 0 auto; width: 33.33333333%; }
+  .col-md-5 { flex: 0 0 auto; width: 41.66666667%; }
+  .col-md-6 { flex: 0 0 auto; width: 50%; }
+  .col-md-7 { flex: 0 0 auto; width: 58.33333333%; }
+  .col-md-8 { flex: 0 0 auto; width: 66.66666667%; }
+  .col-md-9 { flex: 0 0 auto; width: 75%; }
+  .col-md-10 { flex: 0 0 auto; width: 83.33333333%; }
+  .col-md-11 { flex: 0 0 auto; width: 91.66666667%; }
+  .col-md-12 { flex: 0 0 auto; width: 100%; }
+  .text-md-end { text-align: right !important; }
+  .justify-content-md-end { justify-content: flex-end !important; }
+  .ps-md-4 { padding-left: 24px !important; }
+  .px-md-4 { padding-left: 24px !important; padding-right: 24px !important; }
+  .border-end-md { border-right: var(--border) !important; }
+}
+
+@media (min-width: 992px) {
+  .col-lg-1 { flex: 0 0 auto; width: 8.33333333%; }
+  .col-lg-2 { flex: 0 0 auto; width: 16.66666667%; }
+  .col-lg-3 { flex: 0 0 auto; width: 25%; }
+  .col-lg-4 { flex: 0 0 auto; width: 33.33333333%; }
+  .col-lg-5 { flex: 0 0 auto; width: 41.66666667%; }
+  .col-lg-6 { flex: 0 0 auto; width: 50%; }
+  .col-lg-7 { flex: 0 0 auto; width: 58.33333333%; }
+  .col-lg-8 { flex: 0 0 auto; width: 66.66666667%; }
+  .col-lg-9 { flex: 0 0 auto; width: 75%; }
+  .col-lg-10 { flex: 0 0 auto; width: 83.33333333%; }
+  .col-lg-11 { flex: 0 0 auto; width: 91.66666667%; }
+  .col-lg-12 { flex: 0 0 auto; width: 100%; }
+  .ps-lg-4 { padding-left: 24px !important; }
+  .border-start-lg { border-left: var(--border) !important; }
+}
+
+@media (min-width: 1200px) {
+  .col-xl-1 { flex: 0 0 auto; width: 8.33333333%; }
+  .col-xl-2 { flex: 0 0 auto; width: 16.66666667%; }
+  .col-xl-3 { flex: 0 0 auto; width: 25%; }
+  .col-xl-4 { flex: 0 0 auto; width: 33.33333333%; }
+  .col-xl-5 { flex: 0 0 auto; width: 41.66666667%; }
+  .col-xl-6 { flex: 0 0 auto; width: 50%; }
+  .col-xl-7 { flex: 0 0 auto; width: 58.33333333%; }
+  .col-xl-8 { flex: 0 0 auto; width: 66.66666667%; }
+  .col-xl-9 { flex: 0 0 auto; width: 75%; }
+  .col-xl-10 { flex: 0 0 auto; width: 83.33333333%; }
+  .col-xl-11 { flex: 0 0 auto; width: 91.66666667%; }
+  .col-xl-12 { flex: 0 0 auto; width: 100%; }
+}
+
+/* Utilidades de color / fondo */
+.bg-transparent { background: transparent !important; }
+.bg-info-subtle { background: #d7ecff !important; }
+.text-info { color: #0d7fb8 !important; }
+.bg-opacity-10 { background-color: rgba(255, 255, 255, 0.10) !important; }
+.bg-opacity-25 { background-color: rgba(255, 255, 255, 0.25) !important; }
+
+/* Bordes */
+.border-4 { border-width: 4px !important; }
+.border-top-0 { border-top: 0 !important; }
+.border-bottom-0 { border-bottom: 0 !important; }
+.border-start-0 { border-left: 0 !important; }
+.border-end-0 { border-right: 0 !important; }
+.border-secondary-subtle { border-color: var(--ink) !important; }
+.border-danger-subtle { border-color: var(--ink) !important; }
+.border-success-subtle { border-color: var(--ink) !important; }
+.border-warning-subtle { border-color: var(--ink) !important; }
+
+/* Radios / sombras / posición */
+.rounded-5 { border-radius: 0 !important; }
+.rounded-end-pill { border-top-right-radius: 999px !important; border-bottom-right-radius: 999px !important; }
+.rounded-start-pill { border-top-left-radius: 999px !important; border-bottom-left-radius: 999px !important; }
+.shadow-none { box-shadow: none !important; }
+.sticky-top { position: sticky !important; top: 0 !important; z-index: 2; }
+
+/* Espaciado extra */
+.ms-auto { margin-left: auto !important; }
+.pe-3 { padding-right: 16px !important; }
+.pe-4 { padding-right: 24px !important; }
+.pe-5 { padding-right: 48px !important; }
+.ps-3 { padding-left: 16px !important; }
+.ps-4 { padding-left: 24px !important; }
+.ps-5 { padding-left: 48px !important; }
+.py-0 { padding-top: 0 !important; padding-bottom: 0 !important; }
+
+.img-fluid { max-width: 100%; height: auto; }
+.acciones-columna { white-space: nowrap; width: 1%; }
+
+/* Tablas auxiliares */
+.table-sm th,
+.table-sm td { padding: 7px 10px; }
+.table-hover tbody tr:hover { background: #f3ffd1 !important; }
+.table-light th,
+thead.table-light th { background: var(--gray) !important; color: var(--ink) !important; }
+
+/* Botones auxiliares */
+.btn-light { background: var(--paper); color: var(--ink); }
+.btn-group { display: inline-flex; }
+.btn-group > .btn { border-radius: 0; }
+.btn-group > .btn + .btn { margin-left: -2px; }
+.btn-group-sm > .btn { padding: 5px 10px; font-size: 10.5px; }
+
+/* Formularios auxiliares */
+.form-control-sm,
+.form-select-sm { min-height: 34px; font-size: 12px; padding: 5px 9px; }
+.form-select-lg { min-height: 50px; font-size: 15px; }
+.form-control-color { width: 46px; height: 42px; padding: 4px; }
+.input-group-sm > .form-control,
+.input-group-sm > .form-select { min-height: 34px; font-size: 12px; }
+.form-floating { position: relative; }
+.form-floating > .form-control { height: 56px; padding: 20px 12px 6px; }
+.form-floating > label { display: none; }
+
+/* Modales (estructura Bootstrap) */
+.modal-dialog { position: relative; width: 100%; max-width: 560px; margin: auto; }
+.modal-dialog-centered { display: flex; align-items: center; min-height: calc(100vh - 2rem); }
+.modal-lg { max-width: 800px; }
+.modal-content { display: block; background: var(--paper); border: 3px solid var(--ink) !important; box-shadow: 12px 12px 0 var(--ink); }
+
+/* Barra de progreso animada */
+.progress-bar-striped {
+  background-image: linear-gradient(45deg, rgba(17, 17, 17, 0.15) 25%, transparent 25%, transparent 50%, rgba(17, 17, 17, 0.15) 50%, rgba(17, 17, 17, 0.15) 75%, transparent 75%, transparent);
+  background-size: 1rem 1rem;
+}
+.progress-bar-animated { animation: progress-bar-stripes 1s linear infinite; }
+@keyframes progress-bar-stripes {
+  from { background-position: 1rem 0; }
+  to { background-position: 0 0; }
+}
+
 /* impresión amigable */
 @media print {
   body {
