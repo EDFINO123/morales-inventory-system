@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth';
 import { VentaService } from '../../core/services/venta';
+import { ReporteService } from '../../core/services/reporte';
 
 @Component({
   selector: 'app-mis-ventas',
@@ -15,15 +16,17 @@ export class MisVentas implements OnInit {
   idUsuarioSesion: number = 0;
   listaVentas: any[] = [];
   cargando: boolean = false;
-  
+  descargandoExcel: boolean = false;
+
   fechaInicio: string = '';
   fechaFin: string = '';
   busqueda: string = '';
   filtroTipoComprobante: string = '';
 
   constructor(
-    private authService: AuthService, 
-    private ventaService: VentaService, 
+    private authService: AuthService,
+    private ventaService: VentaService,
+    private reporteService: ReporteService,
     private cd: ChangeDetectorRef
   ) {}
 
@@ -42,14 +45,20 @@ export class MisVentas implements OnInit {
 
   seleccionarPeriodo(tipo: 'hoy' | 'semana' | 'mes'): void {
     const hoy = new Date();
-    const formatoFecha = (d: Date) => d.toISOString().split('T')[0];
+    const formatoFecha = (d: Date) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const dia = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${dia}`;
+    };
 
     if (tipo === 'hoy') {
       this.fechaInicio = formatoFecha(hoy);
       this.fechaFin = formatoFecha(hoy);
     } else if (tipo === 'semana') {
-      const primerDia = new Date(hoy.setDate(hoy.getDate() - hoy.getDay() + 1));
-      const ultimoDia = new Date(hoy.setDate(hoy.getDate() - hoy.getDay() + 7));
+      const diaSemana = (hoy.getDay() + 6) % 7; // lunes = 0
+      const primerDia = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - diaSemana);
+      const ultimoDia = new Date(primerDia.getFullYear(), primerDia.getMonth(), primerDia.getDate() + 6);
       this.fechaInicio = formatoFecha(primerDia);
       this.fechaFin = formatoFecha(ultimoDia);
     } else if (tipo === 'mes') {
@@ -82,41 +91,47 @@ export class MisVentas implements OnInit {
     });
   }
 
-  get ventasFiltradas(): any[] {
-    return this.listaVentas.filter(v => {
-      // v[1] = fechaFormateada
-      const rawFecha = String(v[1] || '');
-      let fechaVentaStr = '';
+  private soloFecha(fecha: any): string {
+    return String(fecha || '').split('T')[0];
+  }
 
-      if (rawFecha.includes('/')) {
-        const partes = rawFecha.split(' ')[0].split('/');
-        if (partes.length === 3) {
-          fechaVentaStr = `${partes[2]}-${partes[1]}-${partes[0]}`;
-        }
-      } else {
-        fechaVentaStr = rawFecha.substring(0, 10);
-      }
+  fechaMostrar(fecha: any): string {
+    const iso = String(fecha || '');
+    if (!iso) return '';
+    const [fechaParte, horaParte] = iso.split('T');
+    const [y, m, d] = fechaParte.split('-');
+    const hora = (horaParte || '').substring(0, 5);
+    const base = `${d}/${m}/${y}`;
+    return hora ? `${base} ${hora}` : base;
+  }
+
+  comprobante(v: any): string {
+    return `${v?.serie || ''}-${v?.numero || ''}`;
+  }
+
+  get ventasFiltradas(): any[] {
+    const termino = this.busqueda.toLowerCase().trim();
+
+    return this.listaVentas.filter(v => {
+      const fechaVentaStr = this.soloFecha(v?.fecha);
 
       const cumpleFecha = (!this.fechaInicio || (fechaVentaStr && fechaVentaStr >= this.fechaInicio)) &&
                           (!this.fechaFin || (fechaVentaStr && fechaVentaStr <= this.fechaFin));
 
-      // v[3] = comprobante en el nuevo SP
-      const comprobanteTexto = String(v[3] || '').toLowerCase();
-      const cumpleTipo = !this.filtroTipoComprobante || comprobanteTexto.includes(this.filtroTipoComprobante.toLowerCase());
+      const tipoTexto = String(v?.tipo_comprobante || '').toLowerCase();
+      const cumpleTipo = !this.filtroTipoComprobante || tipoTexto.includes(this.filtroTipoComprobante.toLowerCase());
 
-      // v[4] = clienteNombre, v[3] = comprobante
-      const termino = this.busqueda.toLowerCase().trim();
-      const cumpleBusqueda = !termino || 
-                             String(v[4] || '').toLowerCase().includes(termino) || 
-                             String(v[3] || '').toLowerCase().includes(termino);
+      const clienteNombre = String(v?.cliente?.nombre || '').toLowerCase();
+      const cumpleBusqueda = !termino ||
+                             clienteNombre.includes(termino) ||
+                             this.comprobante(v).toLowerCase().includes(termino);
 
       return cumpleFecha && cumpleTipo && cumpleBusqueda;
     });
   }
 
   get totalRecaudado(): number {
-    // v[5] = total de la venta en el nuevo SP
-    return this.ventasFiltradas.reduce((sum, v) => sum + Number(v[5] || 0), 0);
+    return this.ventasFiltradas.reduce((sum, v) => sum + Number(v?.total || 0), 0);
   }
 
   get comisionEstimada(): number {
@@ -124,13 +139,34 @@ export class MisVentas implements OnInit {
   }
 
   descargarExcel(): void {
-    const inicio = this.fechaInicio || '';
-    const fin = this.fechaFin || '';
-    const tipo = this.filtroTipoComprobante || '';
-    const buscar = this.busqueda || '';
+    if (!this.idUsuarioSesion) return;
 
-    const url = `http://localhost:8080/api/reportes/excel/mis-ventas/${this.idUsuarioSesion}?inicio=${inicio}&fin=${fin}&tipo=${tipo}&buscar=${buscar}`;
-    window.open(url, '_blank');
+    this.descargandoExcel = true;
+    this.cd.detectChanges();
+
+    this.reporteService.exportarMisVentasExcel(
+      this.idUsuarioSesion,
+      this.fechaInicio,
+      this.fechaFin,
+      this.filtroTipoComprobante,
+      this.busqueda
+    ).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `MisVentas_${this.idUsuarioSesion}.xlsx`;
+        link.click();
+        window.URL.revokeObjectURL(url);
+        this.descargandoExcel = false;
+        this.cd.detectChanges();
+      },
+      error: (err) => {
+        console.error('Error al exportar ventas a Excel:', err);
+        this.descargandoExcel = false;
+        this.cd.detectChanges();
+      }
+    });
   }
 
   descargarPdf(idVenta: number): void {

@@ -1,9 +1,105 @@
 /* ============================================================
-   STOCK CRÍTICO Y TALLAS — neo-brutalista (Fase 7)
+   STOCK — neo-brutalista (Fase 7)
    ============================================================ */
 
-.pagina-materiales {
+.pagina-stock {
   width: 100%;
+}
+
+/* PESTAÑAS */
+.tabs-stock {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.tab-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 1000;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.1s ease, background 0.1s ease;
+}
+.tab-stock:hover {
+  transform: translate(-1px, -1px);
+}
+.tab-stock.activa {
+  background: var(--acid);
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: translate(-2px, -2px);
+}
+.tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--acid);
+  font-size: 11px;
+  font-weight: 900;
+}
+.tab-stock.activa .tab-count {
+  background: var(--ink);
+  color: var(--acid);
+}
+
+/* CONTADORES DE STOCK CRÍTICO */
+.resumen-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.resumen-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 18px;
+  border: var(--border);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.resumen-card.agotado {
+  background: var(--danger);
+  color: var(--paper);
+}
+.resumen-card.critico {
+  background: #ffd33d;
+  color: var(--ink);
+}
+.resumen-card.disponible {
+  background: var(--acid);
+  color: var(--ink);
+}
+.resumen-num {
+  font-size: 34px;
+  font-weight: 1000;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+.resumen-label {
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+@media (max-width: 640px) {
+  .resumen-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ENCABEZADO DE PÁGINA */

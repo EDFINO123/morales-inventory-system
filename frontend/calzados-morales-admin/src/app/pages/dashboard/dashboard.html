@@ -1,22 +1,5 @@
 <div class="pagina-dashboard">
 
-  <!-- CABECERA -->
-  <div class="encabezado-dash mb-4">
-    <div>
-      <h2>
-        <i class="bi" [ngClass]="esAdmin ? 'bi-speedometer2' : 'bi-person-workspace'"></i>
-        {{ esAdmin ? 'Panel de Control Gerencial' : 'Mi Espacio de Ventas' }}
-      </h2>
-      <p class="text-muted mb-0">
-        {{ esAdmin ? 'Resumen general de operaciones de Calzados Morales' : 'Métricas personales y comisiones del vendedor' }}
-      </p>
-    </div>
-
-    <button type="button" class="btn btn-primary btn-refresh" (click)="cargarDashboard()">
-      <i class="bi bi-arrow-clockwise me-1"></i> Actualizar
-    </button>
-  </div>
-
   <div *ngIf="error" class="alert alert-danger mb-4">
     <i class="bi bi-exclamation-octagon-fill me-2"></i> {{ error }}
   </div>
@@ -26,110 +9,185 @@
     <p class="mt-2 text-muted fw-semibold">Cargando métricas en tiempo real...</p>
   </div>
 
-  <!-- VISTA ADMINISTRADOR -->
+  <!-- ============================================================ -->
+  <!-- VISTA ADMINISTRADOR                                          -->
+  <!-- ============================================================ -->
   <div *ngIf="!cargando && esAdmin" class="animate-fade-in">
 
-    <div class="row g-3 mb-4">
-      <div class="col-xl-3 col-md-6">
-        <div class="card-kpi kpi-verde">
-          <div class="kpi-info">
-            <span>Caja de Hoy</span>
-            <h3>S/ {{ datosAdmin.ingresosDia | number:'1.2-2' }}</h3>
-          </div>
-          <div class="kpi-icon"><i class="bi bi-cash-stack"></i></div>
-        </div>
+    <!-- HERO -->
+    <section class="hero">
+      <div>
+        <h2>Control total.<br><span>Stock real.</span></h2>
+        <p>
+          Ventas, catálogo, clientes e inventario en un solo lugar.
+          Diseñado para detectar rápido qué se vende, qué falta y qué necesita atención.
+        </p>
       </div>
 
-      <div class="col-xl-3 col-md-6">
-        <div class="card-kpi kpi-azul">
-          <div class="kpi-info">
-            <span>Operaciones Hoy</span>
-            <h3>{{ datosAdmin.cantidadVentas }}</h3>
-          </div>
-          <div class="kpi-icon"><i class="bi bi-cart-check"></i></div>
-        </div>
+      <div class="hero-side">
+        <div class="shoe-shape"></div>
       </div>
+    </section>
 
-      <div class="col-xl-3 col-md-6">
-        <div class="card-kpi kpi-morado">
-          <div class="kpi-info">
-            <span>Clientes Nuevos</span>
-            <h3>{{ datosAdmin.clientesNuevos }} <small class="fs-6 text-muted">/mes</small></h3>
-          </div>
-          <div class="kpi-icon"><i class="bi bi-person-plus-fill"></i></div>
-        </div>
-      </div>
+    <!-- STATS -->
+    <section class="stats">
+      <article class="stat">
+        <span class="index">01</span>
+        <div class="stat-label">Ventas del día</div>
+        <div class="stat-value">S/ {{ datosAdmin.ingresosDia | number:'1.2-2' }}</div>
+        <div class="stat-foot">Ticket promedio S/ {{ datosAdmin.ticketPromedio | number:'1.2-2' }}</div>
+      </article>
 
-      <div class="col-xl-3 col-md-6">
-        <div class="card-kpi kpi-rojo">
-          <div class="kpi-info">
-            <span>Stock Crítico</span>
-            <h3>{{ datosAdmin.productosEnAlerta }} <small class="fs-6 text-muted">ítems</small></h3>
-          </div>
-          <div class="kpi-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
-        </div>
-      </div>
-    </div>
+      <article class="stat">
+        <span class="index">02</span>
+        <div class="stat-label">Productos activos</div>
+        <div class="stat-value">{{ totalProductosActivos }}</div>
+        <div class="stat-foot">{{ datosAdmin.stockCategorias.length }} categorías</div>
+      </article>
 
-    <div class="row g-3 mb-4">
-      <div class="col-lg-8">
-        <div class="card-panel">
-          <div class="panel-header">
-            <h5><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Tendencia de Ventas (Últimos 7 días)</h5>
+      <article class="stat">
+        <span class="index">03</span>
+        <div class="stat-label">Stock disponible</div>
+        <div class="stat-value">{{ totalStock | number:'1.0-0' }}</div>
+        <div class="stat-foot">Unidades registradas</div>
+      </article>
+
+      <article class="stat">
+        <span class="index">04</span>
+        <div class="stat-label">Stock crítico</div>
+        <div class="stat-value">{{ datosAdmin.productosEnAlerta }}</div>
+        <div class="stat-foot">Productos requieren atención</div>
+      </article>
+    </section>
+
+    <!-- CONTENT GRID -->
+    <section class="content-grid">
+
+      <!-- RITMO DE VENTAS -->
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Ritmo de ventas</h3>
+            <small>Últimos 7 días</small>
           </div>
-          <div class="chart-wrapper">
-            <canvas id="graficoVentas"></canvas>
+          <button class="tiny-link" routerLink="/admin/reporte-ventas-fechas">Ver reporte ↗</button>
+        </div>
+
+        <div class="chart-body">
+          <div class="chart">
+            <div class="bar-wrap" *ngFor="let d of datosAdmin.ventasSemanales">
+              <div class="bar" [style.height.%]="alturaBarra(d[1])"></div>
+              <span class="bar-label">{{ d[0] | uppercase }}</span>
+            </div>
+          </div>
+
+          <div class="chart-note">
+            <span>SEMANA: S/ {{ totalVentasSemana | number:'1.2-2' }}</span>
+            <span>MEJOR DÍA: {{ mejorDia }}</span>
           </div>
         </div>
-      </div>
+      </article>
 
-      <div class="col-lg-4">
-        <div class="card-panel">
-          <div class="panel-header">
-            <h5><i class="bi bi-pie-chart-fill me-2 text-purple"></i>Stock por Categoría</h5>
+      <!-- ATENCIÓN INMEDIATA -->
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Atención inmediata</h3>
+            <small>Inventario</small>
           </div>
-          <div class="chart-wrapper">
-            <canvas id="graficoStock"></canvas>
+          <button class="tiny-link" routerLink="/admin/stock-critico">Gestionar</button>
+        </div>
+
+        <div class="alerts">
+          <div class="alert-card">
+            <div class="alert-number">{{ sinStock }}</div>
+            <div>
+              <strong>Sin stock</strong>
+              <p>Variantes agotadas que ya no pueden venderse.</p>
+            </div>
+            <button routerLink="/admin/stock-critico">Ver</button>
+          </div>
+
+          <div class="alert-card">
+            <div class="alert-number">{{ stockCritico }}</div>
+            <div>
+              <strong>Stock crítico</strong>
+              <p>Variantes con stock entre 1 y 3 unidades.</p>
+            </div>
+            <button routerLink="/admin/stock-critico">Ver</button>
+          </div>
+
+          <div class="alert-card">
+            <div class="alert-number">{{ estancados }}</div>
+            <div>
+              <strong>Productos estancados</strong>
+              <p>Sin movimiento comercial reciente.</p>
+            </div>
+            <button routerLink="/admin/reporte-rotacion">Ver</button>
           </div>
         </div>
-      </div>
-    </div>
+      </article>
 
-    <!-- TABLA TOP 5 VENDEDORES -->
-    <div class="card-panel">
-      <div class="panel-header">
-        <h5><i class="bi bi-trophy-fill me-2 text-warning"></i>Top 5 Vendedores del Mes</h5>
-      </div>
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-dark">
-            <tr>
-              <th>#</th>
-              <th>Vendedor</th>
-              <th>Operaciones</th>
-              <th>Variedad</th>
-              <th>Total Vendido</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let v of datosAdmin.topVendedores; let i = index">
-              <td><span class="badge-ranking">{{ i + 1 }}</span></td>
-              <td><strong>{{ v[0] }}</strong></td>
-              <td>{{ v[1] }} ventas</td>
-              <td><span class="badge bg-light text-dark border">{{ v[3] }} tipos</span></td>
-              <td class="fw-bold text-success">S/ {{ v[2] | number:'1.2-2' }}</td>
-            </tr>
-            <tr *ngIf="datosAdmin.topVendedores.length === 0">
-              <td colspan="5" class="text-center text-muted py-3">Sin registros este mes.</td>
-            </tr>
-          </tbody>
-        </table>
+      <!-- ÚLTIMAS VENTAS -->
+      <article class="panel sales-table">
+        <div class="panel-head">
+          <div>
+            <h3>Últimas ventas</h3>
+            <small>Actividad comercial reciente</small>
+          </div>
+          <button class="tiny-link" routerLink="/admin/ventas">Todas las ventas ↗</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Venta</th>
+                <th>Producto</th>
+                <th>Cliente</th>
+                <th>Vendedor</th>
+                <th>Total</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let v of ultimasVentas">
+                <td><strong>{{ v.numeroComprobante }}</strong></td>
+                <td>
+                  <div class="product-cell">
+                    <span class="product-thumb"></span>
+                    {{ v.producto }}
+                  </div>
+                </td>
+                <td>{{ v.cliente }}</td>
+                <td>{{ v.vendedor }}</td>
+                <td><strong>S/ {{ v.total | number:'1.2-2' }}</strong></td>
+                <td><span class="status">{{ v.estado }}</span></td>
+              </tr>
+              <tr *ngIf="ultimasVentas.length === 0">
+                <td colspan="6" class="tabla-vacia">Sin ventas recientes registradas.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- TICKER -->
+    <div class="ticker">
+      <div class="ticker-inner">
+        STOCK • VENTAS • CLIENTES • CATÁLOGO • REPORTES • MORALES INVENTORY SYSTEM •
+        STOCK • VENTAS • CLIENTES • CATÁLOGO • REPORTES • MORALES INVENTORY SYSTEM •
       </div>
     </div>
 
   </div>
 
-  <!-- VISTA VENDEDOR -->
+  <!-- ============================================================ -->
+  <!-- VISTA VENDEDOR                                               -->
+  <!-- ============================================================ -->
   <div *ngIf="!cargando && !esAdmin" class="animate-fade-in">
 
     <!-- KPI CARDS VENDEDOR -->

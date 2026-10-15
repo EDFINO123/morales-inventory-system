@@ -22,6 +22,23 @@ export class ReporteService {
     });
   }
 
+  exportarMisVentasExcel(idUsuario: number, inicio: string, fin: string, tipo: string, buscar: string): Observable<Blob> {
+    const params = new HttpParams()
+      .set('inicio', inicio || '')
+      .set('fin', fin || '')
+      .set('tipo', tipo || '')
+      .set('buscar', buscar || '');
+
+    return this.http.get(`${this.apiUrl}/excel/mis-ventas/${idUsuario}`, {
+      params,
+      responseType: 'blob'
+    });
+  }
+
+  misClientes(idVendedor: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/json/mis-clientes/${idVendedor}`);
+  }
+
   descargarCatalogo(tipo: 'excel' | 'pdf', ids: string, categoriaId: string, filtro: string): Observable<Blob> {
     const params = new HttpParams()
       .set('ids', ids)

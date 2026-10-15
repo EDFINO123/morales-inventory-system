@@ -65,8 +65,10 @@
 
       <!-- BOTÓN EXPORTAR EXCEL -->
       <div class="col-md-3">
-        <button type="button" class="btn btn-success w-100 py-2" (click)="descargarExcel()">
-          <i class="bi bi-file-earmark-excel me-1"></i> Exportar a Excel
+        <button type="button" class="btn btn-success w-100 py-2" [disabled]="descargandoExcel" (click)="descargarExcel()">
+          <span *ngIf="descargandoExcel" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+          <i *ngIf="!descargandoExcel" class="bi bi-file-earmark-excel me-1"></i>
+          {{ descargandoExcel ? 'Exportando...' : 'Exportar a Excel' }}
         </button>
       </div>
 
@@ -125,20 +127,20 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let v of ventasFiltradas">
-            <td class="ps-4 fw-medium text-dark">{{ v[1] }}</td> <!-- Fecha / Hora -->
-            <td class="fw-semibold text-secondary">{{ v[4] }}</td> <!-- Cliente (v[4]) -->
+              <tr *ngFor="let v of ventasFiltradas">
+            <td class="ps-4 fw-medium text-dark">{{ fechaMostrar(v.fecha) }}</td> <!-- Fecha / Hora -->
+            <td class="fw-semibold text-secondary">{{ v.cliente?.nombre || 'Cliente General' }}</td> <!-- Cliente -->
             <td>
-              <span class="badge bg-light text-dark border px-3 py-1">{{ v[3] }}</span> <!-- Comprobante (v[3]) -->
+              <span class="badge bg-light text-dark border px-3 py-1">{{ v.tipo_comprobante }} {{ comprobante(v) }}</span> <!-- Comprobante -->
             </td>
-            <td class="text-end fw-bold text-primary">S/ {{ v[5] | number:'1.2-2' }}</td> <!-- Total (v[5]) -->
+            <td class="text-end fw-bold text-primary">S/ {{ v.total | number:'1.2-2' }}</td>
             <td class="text-center">
               <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill">
-                <i class="bi bi-check-circle me-1"></i> {{ v[6] || 'REGISTRADA' }} <!-- Estado (v[6]) -->
+                <i class="bi bi-check-circle me-1"></i> {{ v.estado || 'REGISTRADA' }}
               </span>
             </td>
             <td class="text-center pe-4">
-              <button type="button" class="btn btn-outline-danger btn-sm px-2 py-1" (click)="descargarPdf(v[0])" title="Descargar Comprobante PDF">
+              <button type="button" class="btn btn-outline-danger btn-sm px-2 py-1" (click)="descargarPdf(v.id_venta)" title="Descargar Comprobante PDF">
                 <i class="bi bi-file-pdf fs-6"></i>
               </button>
             </td>

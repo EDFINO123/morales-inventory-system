@@ -7,6 +7,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,8 +27,18 @@ public class ReporteExportController {
 	@GetMapping("/excel/ventas")
 	public ResponseEntity<byte[]> excelVentas(
 			@RequestParam(required = false) String inicio, @RequestParam(required = false) String fin) {
-		return excel(reporteServicio.excelVentas(fecha(inicio), fecha(fin)),
-				"Reporte_Ventas_" + nombrePeriodo(inicio, fin) + ".xlsx");
+		return excel(reporteServicio.excelVentas(fecha(inicio), fecha(fin)), "Ventas.xlsx");
+	}
+
+	@GetMapping("/excel/mis-ventas/{idUsuario}")
+	public ResponseEntity<byte[]> excelMisVentas(
+			@PathVariable int idUsuario,
+			@RequestParam(required = false) String inicio,
+			@RequestParam(required = false) String fin,
+			@RequestParam(required = false) String tipo,
+			@RequestParam(required = false) String buscar) {
+		return excel(reporteServicio.excelMisVentas(idUsuario, fecha(inicio), fecha(fin), tipo, buscar),
+				"Mis_Ventas_" + nombrePeriodo(inicio, fin) + ".xlsx");
 	}
 
 	@GetMapping("/excel/stock-valorizado")

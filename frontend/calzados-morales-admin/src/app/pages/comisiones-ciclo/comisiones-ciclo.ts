@@ -46,7 +46,7 @@ export class ComisionesCiclo implements OnInit {
   consultarComisiones(): void {
     this.cargando = true;
     
-    this.http.get<any>(`http://localhost:8080/api/reportes/json/comision-ciclo/${this.idVendedor}`).subscribe({
+    this.http.get<any>(`http://localhost:8080/api/dashboard/vendedor/${this.idVendedor}`).subscribe({
       next: (data) => {
         this.comisionAcumulada = data.comisionAcumulada || 0;
         this.totalVentasCerradas = data.totalVentasCerradas || 0;

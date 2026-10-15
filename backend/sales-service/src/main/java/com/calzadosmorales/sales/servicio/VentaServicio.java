@@ -243,8 +243,9 @@ public class VentaServicio {
         return ventaRepository.findById(id).orElse(null);
     }
 
+    @Transactional(readOnly = true)
     public List<Venta> listarVentasPorUsuario(Integer idUsuario) {
-        return ventaRepository.findByIdUsuario(idUsuario);
+        return ventaRepository.listarConDetallesPorUsuario(idUsuario);
     }
 
     @Transactional(readOnly = true)

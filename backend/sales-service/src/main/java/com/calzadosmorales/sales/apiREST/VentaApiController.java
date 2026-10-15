@@ -110,7 +110,7 @@ public class VentaApiController {
         List<Venta> lista = ventaServicio.listarVentasPorUsuario(idUsuario);
         List<Map<String, Object>> respuesta = new ArrayList<>();
         for (Venta v : lista) {
-            respuesta.add(mapResumen(v));
+            respuesta.add(mapConsulta(v));
         }
         return ResponseEntity.ok(respuesta);
     }

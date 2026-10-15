@@ -78,10 +78,78 @@ export class AuthService {
   }
 
 
+  obtenerToken(): string | null {
+
+    return this.obtenerSesion()?.token ?? null;
+
+  }
+
+
+  // Decodifica el JWT y valida su fecha de expiracion (exp).
+  // Devuelve true si el token no existe, esta malformado o ya expiro.
+  tokenExpirado(): boolean {
+
+    const token = this.obtenerToken();
+
+
+    if (!token) {
+
+      return true;
+
+    }
+
+
+    try {
+
+      const partes = token.split('.');
+
+
+      if (partes.length !== 3) {
+
+        return true;
+
+      }
+
+
+      const base64Url = partes[1]
+        .replace(/-/g, '+')
+        .replace(/_/g, '/');
+
+      const base64 = base64Url
+        .padEnd(
+          base64Url.length + (4 - base64Url.length % 4) % 4,
+          '='
+        );
+
+
+      const payload = JSON.parse(
+        atob(base64)
+      );
+
+
+      if (!payload || typeof payload.exp !== 'number') {
+
+        return false;
+
+      }
+
+
+      return Date.now() >= payload.exp * 1000;
+
+    } catch {
+
+      return true;
+
+    }
+
+  }
+
+
   estaLogueado(): boolean {
 
     return (
-      this.obtenerSesion() !== null
+      this.obtenerSesion() !== null &&
+      !this.tokenExpirado()
     );
 
   }

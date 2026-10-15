@@ -49,6 +49,11 @@ export class AdminLayout implements OnInit {
   inventarioAbierto: boolean = false;
   reportesAbierto: boolean = false;
 
+  // ESTADO DE LOS MENÚS DESPLEGABLES DEL VENDEDOR
+  ventasGrupoAbierto: boolean = false;
+  catalogoStockAbierto: boolean = false;
+  rendimientoAbierto: boolean = false;
+
   perfilActual = {
     nombre: '',
     clave: ''
@@ -231,6 +236,27 @@ export class AdminLayout implements OnInit {
       this.inventarioAbierto = !this.inventarioAbierto;
     } else {
       this.reportesAbierto = !this.reportesAbierto;
+    }
+
+    this.cd.detectChanges();
+  }
+
+  toggleGrupoVendedor(grupo: 'ventas' | 'catalogoStock' | 'rendimiento'): void {
+    if (this.sidebarColapsado) {
+      this.sidebarColapsado = false;
+      this.ventasGrupoAbierto = grupo === 'ventas';
+      this.catalogoStockAbierto = grupo === 'catalogoStock';
+      this.rendimientoAbierto = grupo === 'rendimiento';
+      this.cd.detectChanges();
+      return;
+    }
+
+    if (grupo === 'ventas') {
+      this.ventasGrupoAbierto = !this.ventasGrupoAbierto;
+    } else if (grupo === 'catalogoStock') {
+      this.catalogoStockAbierto = !this.catalogoStockAbierto;
+    } else {
+      this.rendimientoAbierto = !this.rendimientoAbierto;
     }
 
     this.cd.detectChanges();

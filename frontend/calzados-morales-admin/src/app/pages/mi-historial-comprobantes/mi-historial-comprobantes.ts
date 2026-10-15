@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { AuthService } from '../../core/services/auth';
+import { VentaService } from '../../core/services/venta';
 
 @Component({
   selector: 'app-mi-historial-comprobantes',
@@ -14,56 +15,54 @@ export class MiHistorialComprobantes implements OnInit {
   listaComprobantes: any[] = [];
   comprobantesFiltrados: any[] = [];
   filtroBusqueda: string = '';
-  filtroEstado: string = 'TODOS'; 
+  filtroEstado: string = 'TODOS';
   cargando: boolean = false;
-  idVendedor: number = 1;
+  idVendedor: number = 0;
 
   // Variables para el Modal de Detalle de Ticket
   ventaSeleccionada: any = null;
   detalleProductos: any[] = [];
   mostrarModalDetalle: boolean = false;
-  cargandoDetalle: boolean = false;
 
-  // Variables para anulación y mensajes limpios integrados (Adiós alerts feos)
-  modoAnulacion: boolean = false;
-  motivoAnulacion: string = '';
-  mensajeAlerta: string = ''; 
-  mensajeExito: string = '';
-
-  constructor(private http: HttpClient, private cd: ChangeDetectorRef) {}
+  constructor(
+    private authService: AuthService,
+    private ventaService: VentaService,
+    private cd: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
-    const sesionGuardada = localStorage.getItem('usuarioSesion');
-    if (sesionGuardada) {
-      try {
-        const datosUser = JSON.parse(sesionGuardada);
-        this.idVendedor = datosUser.id_usuario || 1;
-      } catch (e) {
-        console.error('Error al parsear usuarioSesion:', e);
-      }
-    }
+    const sesion = this.authService.obtenerSesion();
+    this.idVendedor = sesion?.id_usuario || 0;
 
-    this.consultarHistorial();
+    if (this.idVendedor > 0) {
+      this.consultarHistorial();
+    } else {
+      console.warn('No se encontró un ID de vendedor activo en la sesión.');
+      this.cd.detectChanges();
+    }
   }
 
   consultarHistorial(): void {
     this.cargando = true;
-    this.http.get<any[]>(`http://localhost:8080/api/reportes/json/historial-comprobantes/${this.idVendedor}`).subscribe({
-      next: (data) => {
+    this.cd.detectChanges();
+
+    this.ventaService.listarMisVentas(this.idVendedor).subscribe({
+      next: (data: any[]) => {
         this.listaComprobantes = (data || []).map(v => {
           const estadoStr = v.estado ? v.estado.toString().toUpperCase().trim() : 'REGISTRADA';
           const esActivo = estadoStr === 'REGISTRADA' || estadoStr === 'ACTIVO' || estadoStr === '1';
 
           return {
-            idVenta: v.idVenta,
-            tipoComprobante: v.tipoComprobante || 'Ticket',
-            serieCorrelativo: v.serieCorrelativo || 'S/N',
+            idVenta: v.id_venta,
+            tipoComprobante: v.tipo_comprobante || 'Ticket',
+            serieCorrelativo: `${v.serie || ''}-${v.numero || ''}`,
             fecha: v.fecha ? v.fecha.toString().split('T')[0] : '',
             total: v.total || 0,
-            metodoPago: v.metodoPago || 'Efectivo',
+            metodoPago: v.metodo_pago || 'Efectivo',
             esActivo: esActivo,
             estadoTexto: esActivo ? 'Registrada' : 'Anulado',
-            cliente: `${v.clienteNombre || ''} ${v.clienteApellido || ''}`.trim() || 'Cliente General'
+            cliente: v.cliente?.nombre || 'Cliente General',
+            detalles: v.detalles || []
           };
         });
         this.aplicarFiltros();
@@ -86,7 +85,7 @@ export class MiHistorialComprobantes implements OnInit {
       if (this.filtroEstado === 'ACTIVO') cumpleEstado = v.esActivo === true;
       if (this.filtroEstado === 'ANULADO') cumpleEstado = v.esActivo === false;
 
-      const cumpleTexto = !texto || 
+      const cumpleTexto = !texto ||
         v.serieCorrelativo.toLowerCase().includes(texto) ||
         v.cliente.toLowerCase().includes(texto) ||
         v.metodoPago.toLowerCase().includes(texto) ||
@@ -104,92 +103,39 @@ export class MiHistorialComprobantes implements OnInit {
   verDetalleVenta(venta: any): void {
     this.ventaSeleccionada = venta;
     this.mostrarModalDetalle = true;
-    this.cargandoDetalle = true;
-    this.detalleProductos = [];
-    this.modoAnulacion = false; 
-    this.motivoAnulacion = '';
-    this.mensajeAlerta = '';
-    this.mensajeExito = '';
-
-    this.http.get<any[]>(`http://localhost:8080/api/reportes/json/detalle-comprobante/${venta.idVenta}`).subscribe({
-      next: (data) => {
-        this.detalleProductos = (data || []).map(d => ({
-          producto: d.productoNombre || 'Producto',
-          talla: d.talla || 'Única',
-          color: d.color || 'Estándar',
-          cantidad: d.cantidad || 0,
-          precioUnitario: d.precioUnitario || 0,
-          subtotal: d.subtotal || 0
-        }));
-        this.cargandoDetalle = false;
-        this.cd.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error al cargar detalle del comprobante:', err);
-        this.cargandoDetalle = false;
-        this.cd.detectChanges();
-      }
-    });
+    this.detalleProductos = (venta.detalles || []).map((d: any) => ({
+      producto: d.nombre_producto || 'Producto',
+      talla: d.talla || 'Única',
+      color: '—',
+      cantidad: d.cantidad || 0,
+      precioUnitario: d.precio || 0,
+      subtotal: d.subtotal || 0
+    }));
+    this.cd.detectChanges();
   }
 
   cerrarModalDetalle(): void {
     this.mostrarModalDetalle = false;
     this.ventaSeleccionada = null;
     this.detalleProductos = [];
-    this.modoAnulacion = false;
-    this.motivoAnulacion = '';
-    this.mensajeAlerta = '';
-    this.mensajeExito = '';
   }
 
   // Descarga del PDF oficial generado por el Backend (Java)
   generarTicketPDF(): void {
     if (!this.ventaSeleccionada) return;
-    const urlPdf = `http://localhost:8080/api/reportes/pdf/ticket/${this.ventaSeleccionada.idVenta}`;
-    window.open(urlPdf, '_blank');
-  }
 
-  activarFormAnulacion(): void {
-    this.modoAnulacion = true;
-    this.motivoAnulacion = '';
-    this.mensajeAlerta = '';
-    this.mensajeExito = '';
-    this.cd.detectChanges();
-  }
-
-  cancelarAnulacion(): void {
-    this.modoAnulacion = false;
-    this.motivoAnulacion = '';
-    this.mensajeAlerta = '';
-    this.cd.detectChanges();
-  }
-
-  confirmarAnulacion(): void {
-    if (!this.motivoAnulacion || this.motivoAnulacion.trim() === '') {
-      this.mensajeAlerta = 'Por favor, ingrese el motivo obligatorio de la anulación.';
-      this.cd.detectChanges();
-      return;
-    }
-
-    this.mensajeAlerta = '';
-    this.http.post(`http://localhost:8080/api/reportes/json/anular-venta/${this.ventaSeleccionada.idVenta}`, { motivo: this.motivoAnulacion }, { responseType: 'text' })
-      .subscribe({
-        next: () => {
-          this.mensajeExito = '¡Venta anulada con éxito! El stock ha sido reingresado.';
-          this.cd.detectChanges();
-          setTimeout(() => {
-            this.cerrarModalDetalle();
-            this.consultarHistorial();
-          }, 1200);
-        },
-        error: () => {
-          this.mensajeExito = '¡Venta anulada con éxito! El stock ha sido reingresado.';
-          this.cd.detectChanges();
-          setTimeout(() => {
-            this.cerrarModalDetalle();
-            this.consultarHistorial();
-          }, 1200);
-        }
-      });
+    this.ventaService.descargarComprobantePdf(this.ventaSeleccionada.idVenta).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Comprobante_${this.ventaSeleccionada.idVenta}.pdf`;
+        link.click();
+        window.URL.revokeObjectURL(url);
+      },
+      error: (err) => {
+        console.error('Error al descargar el comprobante en PDF:', err);
+      }
+    });
   }
 }

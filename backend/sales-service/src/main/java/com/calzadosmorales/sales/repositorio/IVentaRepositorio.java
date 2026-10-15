@@ -21,6 +21,12 @@ public interface IVentaRepositorio extends JpaRepository<Venta, Integer> {
 
     List<Venta> findByIdUsuario(Integer idUsuario);
 
+    // Consulta enriquecida para "Mis ventas" / "Historial": trae detalles y cliente
+    // resueltos para poder mapear la respuesta completa sin cargas perezosas.
+    @Query("SELECT DISTINCT v FROM Venta v LEFT JOIN FETCH v.detalles LEFT JOIN FETCH v.cliente "
+            + "WHERE v.idUsuario = :idUsuario ORDER BY v.fecha DESC")
+    List<Venta> listarConDetallesPorUsuario(@Param("idUsuario") Integer idUsuario);
+
     // Consulta para reportes (reporte-service): enruta la coleccion detalles
     // para evitar LazyInitializationException fuera de la transaccion.
     @Query("SELECT v FROM Venta v LEFT JOIN FETCH v.detalles WHERE v.fecha BETWEEN :inicio AND :fin ORDER BY v.fecha DESC")

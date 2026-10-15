@@ -17,4 +17,6 @@ export interface UsuarioSesion {
 
   rol: string;
 
+  token?: string;
+
 }

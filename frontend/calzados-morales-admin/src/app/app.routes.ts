@@ -29,6 +29,7 @@ import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 
 const SOLO_ADMIN = roleGuard(['ADMINISTRADOR']);
+const SOLO_VENDEDOR = roleGuard(['VENDEDOR']);
 
 export const routes: Routes = [
   {
@@ -70,8 +71,7 @@ export const routes: Routes = [
       },
       {
         path: 'productos',
-        component: Productos,
-        canActivate: [SOLO_ADMIN]
+        component: Productos
       },
       {
         path: 'colores',
@@ -90,7 +90,8 @@ export const routes: Routes = [
       },
       {
         path: 'ventas',
-        component: Ventas
+        component: Ventas,
+        canActivate: [SOLO_VENDEDOR]
       },
 
       

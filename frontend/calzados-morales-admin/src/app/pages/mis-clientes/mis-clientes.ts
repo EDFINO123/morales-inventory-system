@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { AuthService } from '../../core/services/auth';
+import { ReporteService } from '../../core/services/reporte';
 
 @Component({
   selector: 'app-mis-clientes',
@@ -16,59 +17,50 @@ export class MisClientes implements OnInit {
   filtroBusqueda: string = '';
   filtroTipo: string = 'TODOS';
   cargando: boolean = false;
-  idVendedor: number = 1;
+  idVendedor: number = 0;
 
   clienteSeleccionado: any = null;
   mostrarModalDetalle: boolean = false;
   copiadoTexto: string = '';
 
-  constructor(private http: HttpClient, private cd: ChangeDetectorRef) {}
+  constructor(
+    private authService: AuthService,
+    private reporteService: ReporteService,
+    private cd: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
-    const sesionGuardada = localStorage.getItem('usuarioSesion');
-    if (sesionGuardada) {
-      try {
-        const datosUser = JSON.parse(sesionGuardada);
-        this.idVendedor = datosUser.id_usuario || 1;
-      } catch (e) {
-        console.error('Error al parsear usuarioSesion:', e);
-      }
-    }
+    const sesion = this.authService.obtenerSesion();
+    this.idVendedor = sesion?.id_usuario || 0;
 
-    this.consultarMisClientes();
+    if (this.idVendedor > 0) {
+      this.consultarClientes();
+    } else {
+      console.warn('No se encontró un ID de vendedor activo en la sesión.');
+      this.cd.detectChanges();
+    }
   }
 
- consultarMisClientes(): void {
+  consultarClientes(): void {
     this.cargando = true;
-    this.http.get<any[]>(`http://localhost:8080/api/reportes/json/mis-clientes/${this.idVendedor}`).subscribe({
-      next: (data) => {
-        this.listaClientes = (data || []).map(c => {
-          // Validamos de forma segura que c[2] exista antes de hacer operaciones de texto
-          let apellidoCrudo = c[2] ? c[2].toString() : '';
-          const esJuridica = apellidoCrudo.includes('Persona Jurídica') || (c[3] && c[3].toString().length === 11);
-          
-          let apellidoLimpio = apellidoCrudo;
-          if (esJuridica) {
-            apellidoLimpio = apellidoLimpio.replace('Persona Jurídica', '').trim();
-          }
+    this.cd.detectChanges();
 
-          let tipoAvatar = 'HOMBRE'; 
-          if (esJuridica) {
-            tipoAvatar = 'EMPRESA'; 
-          }
-
-          return {
-            id_cliente: c[0] || '',
-            nombre: c[1] || 'Sin Nombre',
-            apellido: apellidoLimpio,
-            documento: c[3] || 'S/D',
-            telefono: c[4] || 'No registrado',
-            correo: c[5] || 'No registrado',
-            fecha_registro: c[6] || '',
-            tipo: esJuridica ? 'JURIDICA' : 'NATURAL',
-            estiloAvatar: tipoAvatar
-          };
-        });
+    this.reporteService.misClientes(this.idVendedor).subscribe({
+      next: (data: any[]) => {
+        this.listaClientes = (data || []).map(c => ({
+          id_cliente: c.id_cliente || '',
+          nombre: c.nombre || 'Sin Nombre',
+          apellido: c.apellido || '',
+          documento: c.documento || 'S/D',
+          telefono: c.telefono || 'No registrado',
+          correo: c.correo || 'No registrado',
+          fecha_registro: c.fecha_registro || '',
+          tipo: (c.tipo || 'NATURAL').toUpperCase() === 'JURIDICA' ? 'JURIDICA' : 'NATURAL',
+          estiloAvatar: (c.tipo || 'NATURAL').toUpperCase() === 'JURIDICA' ? 'EMPRESA' : 'HOMBRE',
+          totalCompras: c.totalCompras || 0,
+          totalGastado: c.totalGastado || 0,
+          ultimaCompra: c.ultimaCompra || 'Sin compras recientes'
+        }));
         this.aplicarFiltros();
         this.cargando = false;
         this.cd.detectChanges();
@@ -86,7 +78,7 @@ export class MisClientes implements OnInit {
 
     this.clientesFiltrados = this.listaClientes.filter(c => {
       const cumpleTipo = this.filtroTipo === 'TODOS' || c.tipo === this.filtroTipo;
-      const cumpleTexto = !texto || 
+      const cumpleTexto = !texto ||
         (c.nombre && c.nombre.toLowerCase().includes(texto)) ||
         (c.apellido && c.apellido.toLowerCase().includes(texto)) ||
         (c.documento && c.documento.includes(texto)) ||
@@ -105,26 +97,7 @@ export class MisClientes implements OnInit {
     this.clienteSeleccionado = cliente;
     this.mostrarModalDetalle = true;
     this.copiadoTexto = '';
-
-    this.http.get<any>(`http://localhost:8080/api/reportes/json/cliente-resumen/${this.idVendedor}/${cliente.id_cliente}`).subscribe({
-      next: (res) => {
-        this.clienteSeleccionado.totalCompras = res.totalCompras || 0;
-        this.clienteSeleccionado.totalGastado = res.totalGastado || 0;
-        
-        // Limpiamos la fecha de la última venta para que no se vea fea con la hora en formato largo
-        let fechaCruda = res.ultimaCompra;
-        if (fechaCruda && fechaCruda !== 'N/A') {
-          this.clienteSeleccionado.ultimaCompra = fechaCruda.toString().split('T')[0];
-        } else {
-          this.clienteSeleccionado.ultimaCompra = 'Sin compras recientes';
-        }
-
-        this.cd.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error al cargar resumen comercial del cliente:', err);
-      }
-    });
+    this.cd.detectChanges();
   }
 
   cerrarModalDetalle(): void {

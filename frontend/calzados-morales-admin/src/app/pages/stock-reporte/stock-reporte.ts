@@ -15,9 +15,9 @@ export class StockReporte implements OnInit {
 
   stockLista: any[] = [];
   textoFiltro: string = '';
-  filtroEstado: 'TODOS' | 'CRITICO' | 'DISPONIBLE' = 'TODOS';
   ordenAscendente: boolean = true;
-  
+  pestanaActiva: 'CRITICO' | 'VALORIZADO' = 'CRITICO';
+
   cargandoDatos: boolean = false;
   cargandoExcel: boolean = false;
 
@@ -51,8 +51,8 @@ export class StockReporte implements OnInit {
     });
   }
 
-  filtrarPorEstado(estado: 'TODOS' | 'CRITICO' | 'DISPONIBLE'): void {
-    this.filtroEstado = estado;
+  cambiarPestana(pestana: 'CRITICO' | 'VALORIZADO'): void {
+    this.pestanaActiva = pestana;
     this.cd.detectChanges();
   }
 
@@ -61,40 +61,54 @@ export class StockReporte implements OnInit {
     this.cd.detectChanges();
   }
 
+  get contarAgotados(): number {
+    return this.stockLista.filter(item => item[8] === 'AGOTADO').length;
+  }
+
   get contarCriticos(): number {
-    return this.stockLista.filter(item => item[8] === 'AGOTADO' || item[8] === 'CRÍTICO').length;
+    return this.stockLista.filter(item => item[8] === 'CRÍTICO').length;
   }
 
   get contarDisponibles(): number {
     return this.stockLista.filter(item => item[8] === 'DISPONIBLE').length;
   }
 
-  get stockFiltrado(): any[] {
-    let lista = [...this.stockLista];
-
-    if (this.filtroEstado === 'CRITICO') {
-      lista = lista.filter(item => item[8] === 'AGOTADO' || item[8] === 'CRÍTICO');
-    } else if (this.filtroEstado === 'DISPONIBLE') {
-      lista = lista.filter(item => item[8] === 'DISPONIBLE');
-    }
+  private aplicarFiltroYOrden(lista: any[]): any[] {
+    let resultado = [...lista];
 
     if (this.textoFiltro && this.textoFiltro.trim() !== '') {
       const termino = this.textoFiltro.toLowerCase().trim();
-      lista = lista.filter(item => 
-        String(item[1]).toLowerCase().includes(termino) || 
-        String(item[2]).toLowerCase().includes(termino) || 
-        String(item[3]).toLowerCase().includes(termino) || 
+      resultado = resultado.filter(item =>
+        String(item[1]).toLowerCase().includes(termino) ||
+        String(item[2]).toLowerCase().includes(termino) ||
+        String(item[3]).toLowerCase().includes(termino) ||
         String(item[4]).toLowerCase().includes(termino)
       );
     }
 
-    lista.sort((a, b) => {
+    resultado.sort((a, b) => {
       const stockA = Number(a[5] || 0);
       const stockB = Number(b[5] || 0);
       return this.ordenAscendente ? stockA - stockB : stockB - stockA;
     });
 
-    return lista;
+    return resultado;
+  }
+
+  get stockCriticoLista(): any[] {
+    const criticos = this.stockLista.filter(
+      item => item[8] === 'AGOTADO' || item[8] === 'CRÍTICO'
+    );
+    return this.aplicarFiltroYOrden(criticos);
+  }
+
+  get stockValorizadoLista(): any[] {
+    return this.aplicarFiltroYOrden(this.stockLista);
+  }
+
+  get totalValorizado(): number {
+    return this.stockValorizadoLista
+      .reduce((acc, item) => acc + Number(item[7] || 0), 0);
   }
 
   descargarExcel(): void {

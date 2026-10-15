@@ -46,26 +46,57 @@ public class ReporteServicio {
 	public List<List<Object>> reporteVentas(LocalDate inicio, LocalDate fin) {
 		List<List<Object>> filas = new ArrayList<>();
 		for (Map<String, Object> venta : datos.consultarVentas(inicio, fin)) {
-			String serie = Mapas.strDef(venta, "serie", "");
-			String numero = Mapas.strDef(venta, "numero", "");
-			String comprobante = serie.isBlank() ? numero : serie + "-" + numero;
-			Map<String, Object> cliente = Mapas.mapa(venta.get("cliente"));
-
-			filas.add(List.of(
-					fechaHora(venta.get("fecha")),
-					Mapas.strDef(venta, "vendedor", ""),
-					Mapas.strDef(cliente, "nombre", "Cliente General"),
-					comprobante,
-					redondear(Mapas.dbl(venta, "total")),
-					Mapas.strDef(venta, "estado", "REGISTRADA")));
+			filas.add(filaVenta(venta));
 		}
 		return filas;
 	}
 
 	public byte[] excelVentas(LocalDate inicio, LocalDate fin) {
-		return excelServicio.crearExcel("Ventas",
-				new String[]{"Fecha / Hora", "Vendedor", "Cliente", "Comprobante", "Total (S/)", "Estado"},
+		return excelServicio.crearExcel("Ventas", new String[]{"Fecha / Hora", "Vendedor", "Cliente", "Comprobante", "Total (S/)", "Estado"},
 				reporteVentas(inicio, fin));
+	}
+
+	// ---------------- MIS VENTAS (VENDEDOR) ----------------
+	public List<List<Object>> misVentas(int idUsuario, LocalDate inicio, LocalDate fin, String tipo, String buscar) {
+		String tipoFiltro = tipo == null ? "" : tipo.trim().toLowerCase();
+		String buscarFiltro = buscar == null ? "" : buscar.trim().toLowerCase();
+
+		List<List<Object>> filas = new ArrayList<>();
+		for (Map<String, Object> venta : datos.consultarVentas(inicio, fin)) {
+			if (Mapas.ent(venta, "id_usuario") != idUsuario) {
+				continue;
+			}
+			if (!tipoFiltro.isEmpty()
+					&& !Mapas.strDef(venta, "tipo_comprobante", "").toLowerCase().contains(tipoFiltro)) {
+				continue;
+			}
+			String nombreCliente = Mapas.strDef(Mapas.mapa(venta.get("cliente")), "nombre", "Cliente General");
+			if (!buscarFiltro.isEmpty() && !nombreCliente.toLowerCase().contains(buscarFiltro)) {
+				continue;
+			}
+			filas.add(filaVenta(venta));
+		}
+		return filas;
+	}
+
+	public byte[] excelMisVentas(int idUsuario, LocalDate inicio, LocalDate fin, String tipo, String buscar) {
+		return excelServicio.crearExcel("Mis Ventas",
+				new String[]{"Fecha / Hora", "Vendedor", "Cliente", "Comprobante", "Total (S/)", "Estado"},
+				misVentas(idUsuario, inicio, fin, tipo, buscar));
+	}
+
+	private List<Object> filaVenta(Map<String, Object> venta) {
+		String serie = Mapas.strDef(venta, "serie", "");
+		String numero = Mapas.strDef(venta, "numero", "");
+		String comprobante = serie.isBlank() ? numero : serie + "-" + numero;
+		Map<String, Object> cliente = Mapas.mapa(venta.get("cliente"));
+		return List.of(
+				fechaHora(venta.get("fecha")),
+				Mapas.strDef(venta, "vendedor", ""),
+				Mapas.strDef(cliente, "nombre", "Cliente General"),
+				comprobante,
+				redondear(Mapas.dbl(venta, "total")),
+				Mapas.strDef(venta, "estado", "REGISTRADA"));
 	}
 
 	// ---------------- STOCK VALORIZADO ----------------
@@ -268,6 +299,78 @@ public class ReporteServicio {
 		return pdfServicio.generarCatalogo(catalogo(ids, categoriaId, filtro));
 	}
 
+	// ---------------- MIS CLIENTES (VENDEDOR) ----------------
+	public List<Map<String, Object>> misClientes(int idVendedor) {
+		Map<Integer, Map<String, Object>> clientesFull = new LinkedHashMap<>();
+		for (Map<String, Object> c : datos.consultarClientes()) {
+			int id = Mapas.ent(c, "id_cliente");
+			if (id > 0) {
+				clientesFull.put(id, c);
+			}
+		}
+
+		Map<String, ClienteMis> acum = new LinkedHashMap<>();
+		for (Map<String, Object> venta : datos.consultarVentas(null, null)) {
+			if (!esRegistrada(venta) || Mapas.ent(venta, "id_usuario") != idVendedor) {
+				continue;
+			}
+			Map<String, Object> cliente = Mapas.mapa(venta.get("cliente"));
+			int idCliente = Mapas.ent(cliente, "id_cliente");
+			String key = idCliente > 0 ? "c" + idCliente
+					: "g" + Mapas.strDef(cliente, "nombre", "Cliente General");
+
+			ClienteMis cm = acum.computeIfAbsent(key, k -> {
+				ClienteMis nuevo = new ClienteMis();
+				nuevo.idCliente = idCliente;
+				nuevo.nombre = Mapas.strDef(cliente, "nombre", "Cliente General");
+				nuevo.documento = Mapas.strDef(cliente, "documento", "");
+				nuevo.telefono = Mapas.strDef(cliente, "telefono", "");
+				nuevo.correo = Mapas.strDef(cliente, "email", "");
+				return nuevo;
+			});
+			cm.compras++;
+			cm.total += Mapas.dbl(venta, "total");
+			LocalDateTime ultima = aFechaHora(venta.get("fecha"));
+			if (ultima != null && (cm.ultimaCompra == null || ultima.isAfter(cm.ultimaCompra))) {
+				cm.ultimaCompra = ultima;
+			}
+		}
+
+		List<ClienteMis> lista = new ArrayList<>(acum.values());
+		lista.sort((a, b) -> Double.compare(b.total, a.total));
+
+		List<Map<String, Object>> respuesta = new ArrayList<>();
+		for (ClienteMis cm : lista) {
+			Map<String, Object> full = clientesFull.get(cm.idCliente);
+			boolean juridica = full != null && (full.containsKey("ruc") || full.containsKey("razonSocial"));
+			String nombre = cm.nombre;
+			String apellido = "";
+			if (full != null) {
+				if (juridica) {
+					nombre = Mapas.strDef(full, "razonSocial", cm.nombre);
+				} else {
+					nombre = Mapas.strDef(full, "nombre", cm.nombre);
+					apellido = Mapas.strDef(full, "apellido", "");
+				}
+			}
+
+			Map<String, Object> fila = new LinkedHashMap<>();
+			fila.put("id_cliente", cm.idCliente);
+			fila.put("nombre", nombre);
+			fila.put("apellido", apellido);
+			fila.put("documento", cm.documento);
+			fila.put("telefono", cm.telefono);
+			fila.put("correo", cm.correo);
+			fila.put("fecha_registro", full != null ? Mapas.strDef(full, "fecha_registro", "") : "");
+			fila.put("tipo", juridica ? "JURIDICA" : "NATURAL");
+			fila.put("totalCompras", cm.compras);
+			fila.put("totalGastado", redondear(cm.total));
+			fila.put("ultimaCompra", cm.ultimaCompra != null ? cm.ultimaCompra.format(FECHA) : "");
+			respuesta.add(fila);
+		}
+		return respuesta;
+	}
+
 	// ---------------- HELPERS ----------------
 	private List<ProductoResumen> productosActivos() {
 		List<ProductoResumen> activos = new ArrayList<>();
@@ -398,6 +501,17 @@ public class ReporteServicio {
 		String nombre = "";
 		String documento = "";
 		int visitas = 0;
+		double total = 0;
+		LocalDateTime ultimaCompra;
+	}
+
+	private static class ClienteMis {
+		int idCliente;
+		String nombre = "";
+		String documento = "";
+		String telefono = "";
+		String correo = "";
+		int compras = 0;
 		double total = 0;
 		LocalDateTime ultimaCompra;
 	}

@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
+import { ProductoService } from '../../core/services/producto';
 
 @Component({
   selector: 'app-stock-multitalla',
@@ -20,7 +20,7 @@ export class StockMultiTalla implements OnInit {
   imagenProductoModal: string = '';
   cargandoImagen: boolean = false;
 
-  constructor(private http: HttpClient, private cd: ChangeDetectorRef) {}
+  constructor(private productoService: ProductoService, private cd: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     this.consultarStock();
@@ -28,9 +28,33 @@ export class StockMultiTalla implements OnInit {
 
   consultarStock(): void {
     this.cargando = true;
-    this.http.get<any[]>('http://localhost:8080/api/reportes/json/stock-multitalla').subscribe({
-      next: (datos) => {
-        this.listaStock = datos || [];
+    this.cd.detectChanges();
+
+    this.productoService.listar().subscribe({
+      next: (productos) => {
+        this.listaStock = (productos || []).map(p => {
+          const tallasMap: { [talla: string]: number } = {};
+
+          (p.tallas || []).forEach(pt => {
+            const nombre = pt.talla?.nombre;
+            if (nombre !== undefined && nombre !== null) {
+              tallasMap[String(nombre)] = Number(pt.stock || 0);
+            }
+          });
+
+          const imagen = (p.imagenes && p.imagenes.length > 0) ? p.imagenes[0]?.imagenUrl : '';
+
+          return {
+            id: p.id_producto,
+            nombre: p.nombre,
+            categoria: p.categoria?.nombre || '—',
+            color: p.color?.nombre || '—',
+            estado: p.estado,
+            imagen: imagen || '',
+            tallas: tallasMap
+          };
+        });
+
         this.cargando = false;
         this.cd.detectChanges();
       },
@@ -44,11 +68,19 @@ export class StockMultiTalla implements OnInit {
 
   // 1. Mantiene SIEMPRE la lista completa de tallas para el <select> superior
   get todasLasTallas(): string[] {
-    if (this.listaStock.length > 0) {
-      const ultimaPos = this.listaStock[0].length - 1;
-      return this.listaStock[0][ultimaPos] || [];
-    }
-    return [];
+    const set = new Set<string>();
+    this.listaStock.forEach(s => {
+      Object.keys(s.tallas || {}).forEach(t => set.add(t));
+    });
+
+    return Array.from(set).sort((a, b) => {
+      const na = parseFloat(a);
+      const nb = parseFloat(b);
+      if (!isNaN(na) && !isNaN(nb)) {
+        return na - nb;
+      }
+      return a.localeCompare(b);
+    });
   }
 
   // 2. Controla las columnas que se pintan en la tabla (se reduce solo si hay filtro activo)
@@ -58,35 +90,26 @@ export class StockMultiTalla implements OnInit {
     }
     return this.todasLasTallas;
   }
-  
-getStockTalla(fila: any, tallaNombre: string): any {
-    const originalTallas = fila[fila.length - 1];
-    const realIndex = originalTallas.indexOf(tallaNombre);
-    
-    if (realIndex !== -1) {
-      const valorStock = fila[4 + realIndex];
-      // Si el valor es null, undefined o una cadena vacía, retornamos null para que pinte el guion '-'
-      if (valorStock === null || valorStock === undefined || valorStock === '') {
-        return null;
-      }
-      return Number(valorStock);
+
+  getStockTalla(fila: any, tallaNombre: string): any {
+    if (Object.prototype.hasOwnProperty.call(fila.tallas || {}, tallaNombre)) {
+      return Number(fila.tallas[tallaNombre]);
     }
     return null;
   }
 
   get stockFiltrado(): any[] {
     const termino = this.busqueda.toLowerCase().trim();
-    
+
     return this.listaStock.filter(s => {
-      const cumpleTexto = !termino || 
-        String(s[1] || '').toLowerCase().includes(termino) || 
-        String(s[2] || '').toLowerCase().includes(termino) || 
-        String(s[3] || '').toLowerCase().includes(termino);
+      const cumpleTexto = !termino ||
+        String(s.nombre || '').toLowerCase().includes(termino) ||
+        String(s.categoria || '').toLowerCase().includes(termino) ||
+        String(s.color || '').toLowerCase().includes(termino);
 
       let cumpleTalla = true;
       if (this.tallaSeleccionadaFiltro) {
-        const stockTallaFiltro = this.getStockTalla(s, this.tallaSeleccionadaFiltro);
-        cumpleTalla = stockTallaFiltro !== null;
+        cumpleTalla = this.getStockTalla(s, this.tallaSeleccionadaFiltro) !== null;
       }
 
       return cumpleTexto && cumpleTalla;
@@ -120,38 +143,17 @@ getStockTalla(fila: any, tallaNombre: string): any {
 
   abrirModalDetalle(s: any): void {
     this.productoSeleccionado = {
-      id: s[0],
-      nombre: s[1],
-      categoria: s[2],
-      color: s[3]
+      id: s.id,
+      nombre: s.nombre,
+      categoria: s.categoria,
+      color: s.color
     };
-    this.imagenProductoModal = '';
-    this.cargandoImagen = true;
+    this.imagenProductoModal = s.imagen || '';
+    this.cargandoImagen = false;
     this.cd.detectChanges();
-
-    this.http.get<any[]>(`http://localhost:8080/api/reportes/productos/imagenes/${s[0]}`).subscribe({
-      next: (imgs) => {
-        if (imgs && imgs.length > 0) {
-          this.imagenProductoModal = typeof imgs[0] === 'string' ? imgs[0] : (imgs[0].imagen_url || '');
-        }
-        this.cargandoImagen = false;
-        this.cd.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error al cargar la imagen del producto:', err);
-        this.cargandoImagen = false;
-        this.cd.detectChanges();
-      }
-    });
   }
 
   cerrarModal(): void {
     this.productoSeleccionado = null;
-  }
-
-  descargarExcel(): void {
-    const filtro = this.busqueda || '';
-    const url = `http://localhost:8080/api/reportes/excel/stock-multitalla?filtro=${encodeURIComponent(filtro)}`;
-    window.open(url, '_blank');
   }
 }

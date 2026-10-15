@@ -6,11 +6,6 @@
       <h2 class="fw-bold text-dark m-0">Consulta Rápida de Stock Multi-Talla</h2>
       <p class="text-muted small m-0">Matriz dinámica de disponibilidad en tiempo real por modelo y talla</p>
     </div>
-    <div>
-      <button type="button" class="btn btn-success px-4 py-2 rounded-3 shadow-sm fw-semibold" (click)="descargarExcel()">
-        <i class="bi bi-file-earmark-excel me-2"></i> Exportar Matriz a Excel
-      </button>
-    </div>
   </div>
 
   <!-- TARJETAS DE RESUMEN (KPIs) -->
@@ -100,16 +95,16 @@
                   <div class="icon-box bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 35px; height: 35px;">
                     <i class="bi bi-box-seam"></i>
                   </div>
-                  <span>{{ s[1] }}</span>
+                  <span>{{ s.nombre }}</span>
                 </div>
                 <i class="bi bi-eye text-primary opacity-70 fs-6 icono-ver-foto" title="Ver foto"></i>
               </div>
             </td>
             <td class="text-start text-secondary">
-              <span class="badge bg-secondary-subtle text-dark border px-2 py-1">{{ s[2] }}</span>
+              <span class="badge bg-secondary-subtle text-dark border px-2 py-1">{{ s.categoria }}</span>
             </td>
             <td class="text-start">
-              <span class="badge bg-light text-dark border px-2 py-1">{{ s[3] }}</span>
+              <span class="badge bg-light text-dark border px-2 py-1">{{ s.color }}</span>
             </td>
             
            <td *ngFor="let t of tallasAMostrar">

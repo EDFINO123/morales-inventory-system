@@ -1,10 +1,10 @@
-<div class="pagina-materiales">
+<div class="pagina-stock">
 
   <!-- CABECERA DE PÁGINA -->
   <div class="encabezado">
     <div>
-      <h2>Stock Crítico y Tallas</h2>
-      <p class="subtitulo">Monitoreo de inventario por numeración y alertas de reposición</p>
+      <h2>Stock</h2>
+      <p class="subtitulo">Monitoreo de inventario: stock crítico y valorizado por numeración</p>
     </div>
 
     <button 
@@ -18,124 +18,228 @@
     </button>
   </div>
 
-  <!-- FILTROS RÁPIDOS SUPERIORES CON CONTADORES -->
-  <div class="d-flex gap-2 mb-4">
-    <button type="button" class="btn btn-sm" [ngClass]="filtroEstado === 'TODOS' ? 'btn-primary' : 'btn-secondary'" (click)="filtrarPorEstado('TODOS')">
-      Todos <span class="badge bg-light text-dark ms-1">{{ stockLista.length }}</span>
+  <!-- PESTAÑAS -->
+  <div class="tabs-stock">
+    <button 
+      type="button" 
+      class="tab-stock" 
+      [class.activa]="pestanaActiva === 'CRITICO'"
+      (click)="cambiarPestana('CRITICO')">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      Stock Crítico
+      <span class="tab-count">{{ contarAgotados + contarCriticos }}</span>
     </button>
-    <button type="button" class="btn btn-sm" [ngClass]="filtroEstado === 'CRITICO' ? 'btn-warning text-dark' : 'btn-secondary'" (click)="filtrarPorEstado('CRITICO')">
-      ⚠️ Agotados / Críticos <span class="badge bg-dark text-white ms-1">{{ contarCriticos }}</span>
-    </button>
-    <button type="button" class="btn btn-sm" [ngClass]="filtroEstado === 'DISPONIBLE' ? 'btn-success' : 'btn-secondary'" (click)="filtrarPorEstado('DISPONIBLE')">
-      ✅ Disponibles <span class="badge bg-light text-dark ms-1">{{ contarDisponibles }}</span>
+
+    <button 
+      type="button" 
+      class="tab-stock" 
+      [class.activa]="pestanaActiva === 'VALORIZADO'"
+      (click)="cambiarPestana('VALORIZADO')">
+      <i class="bi bi-cash-stack"></i>
+      Stock Valorizado
+      <span class="tab-count">{{ stockLista.length }}</span>
     </button>
   </div>
 
-  <!-- LISTA CARD (TABLA) -->
-  <div class="lista-card">
-
-    <div class="lista-header">
-      <div>
-        <h3>Detalle por Tallas y Modelos</h3>
-        <span class="subtitulo">Filtra rápidamente para generar pedidos al proveedor</span>
-      </div>
-      <div class="buscador-container">
-        <i class="bi bi-search"></i>
-        <input 
-          type="text" 
-          class="form-control buscador-input" 
-          placeholder="Buscar producto, color, talla..." 
-          [(ngModel)]="textoFiltro">
-        <button *ngIf="textoFiltro" class="btn-limpiar-busqueda" (click)="textoFiltro = ''">
-          <i class="bi bi-x"></i>
-        </button>
-      </div>
-    </div>
-
-    <!-- CARGANDO -->
-    <div *ngIf="cargandoDatos" class="cargando">
-      <div class="spinner-border text-primary" role="status"></div>
-      <p class="mt-2 text-muted">Cargando inventario...</p>
-    </div>
-
-    <!-- TABLA DE DATOS -->
-    <div *ngIf="!cargandoDatos" class="table-responsive">
-      <table class="table align-middle mb-0">
-        <thead>
-          <tr>
-            <th class="ps-4">Producto</th>
-            <th>Categoría</th>
-            <th>Color</th>
-            <th class="text-center">Talla</th>
-            <!-- ORDENAMIENTO POR STOCK -->
-            <th class="text-center cursor-pointer" (click)="alternarOrdenStock()" title="Clic para ordenar por stock">
-              Stock <i class="bi" [ngClass]="ordenAscendente ? 'bi-arrow-up' : 'bi-arrow-down'"></i>
-            </th>
-            <th class="text-end">Precio Unit.</th>
-            <th class="text-end">Valor Total</th>
-            <th class="text-center">Indicador</th>
-            <th class="text-center pe-4">Sugerencia Pedido</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let item of stockFiltrado">
-            <td class="ps-4 fw-medium text-dark">{{ item[1] }}</td>
-            <td>{{ item[2] }}</td>
-            <td>{{ item[3] }}</td>
-            <td class="text-center"><span class="badge bg-light text-dark border">{{ item[4] }}</span></td>
-            
-            <td class="text-center fw-bold">
-              <span [ngClass]="{'text-danger': item[5] <= 0, 'text-warning': item[5] > 0 && item[5] <= 3, 'text-success': item[5] > 3}">
-                {{ item[5] }}
-              </span>
-            </td>
-
-            <td class="text-end">S/ {{ item[6] | number:'1.2-2' }}</td>
-            <td class="text-end fw-bold text-success">S/ {{ item[7] | number:'1.2-2' }}</td>
-            
-            <!-- INDICADOR CON ESTILO PASTELL IDÉNTICO A PRODUCTOS -->
-            <td class="text-center">
-              <span class="badge" [ngClass]="{
-                'badge-agotado': item[8] === 'AGOTADO',
-                'badge-critico': item[8] === 'CRÍTICO',
-                'badge-disponible': item[8] === 'DISPONIBLE'
-              }">
-                <i class="bi me-1" [ngClass]="{
-                  'bi-x-circle': item[8] === 'AGOTADO',
-                  'bi-exclamation-triangle': item[8] === 'CRÍTICO',
-                  'bi-check-circle': item[8] === 'DISPONIBLE'
-                }"></i>
-                {{ item[8] === 'AGOTADO' ? 'Agotado (0)' : (item[5] + ' pares') }}
-              </span>
-            </td>
-
-            <!-- SUGERENCIA AUTOMÁTICA -->
-            <td class="text-center pe-4">
-              <span class="badge" [ngClass]="item[5] <= 3 ? 'badge-agotado' : 'badge-disponible'">
-                {{ item[5] <= 3 ? 'Pedir 10 pares' : 'Stock Óptimo' }}
-              </span>
-            </td>
-          </tr>
-
-          <!-- SIN REGISTROS -->
-          <tr *ngIf="stockFiltrado.length === 0">
-            <td colspan="9" class="sin-registros">
-              <i class="bi bi-inbox fs-1 d-block mb-2 text-muted"></i>
-              <p>No se encontraron registros con los filtros seleccionados.</p>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- PIE LIMPIO (SIN SUMA VALORIZADA) -->
-    <div class="paginacion-footer" *ngIf="stockFiltrado.length > 0">
-      <span class="paginacion-info">
-        Mostrando <b>{{ stockFiltrado.length }}</b> registros de tallas filtrados
-      </span>
-      <div></div>
-    </div>
-
+  <!-- CARGANDO -->
+  <div *ngIf="cargandoDatos" class="cargando">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="mt-2 text-muted">Cargando inventario...</p>
   </div>
+
+  <ng-container *ngIf="!cargandoDatos">
+
+    <!-- ============================================================ -->
+    <!-- PESTAÑA: STOCK CRÍTICO                                       -->
+    <!-- ============================================================ -->
+    <div *ngIf="pestanaActiva === 'CRITICO'">
+
+      <!-- CONTADORES -->
+      <div class="resumen-grid">
+        <div class="resumen-card agotado">
+          <span class="resumen-num">{{ contarAgotados }}</span>
+          <span class="resumen-label">Agotados</span>
+        </div>
+        <div class="resumen-card critico">
+          <span class="resumen-num">{{ contarCriticos }}</span>
+          <span class="resumen-label">Críticos</span>
+        </div>
+        <div class="resumen-card disponible">
+          <span class="resumen-num">{{ contarDisponibles }}</span>
+          <span class="resumen-label">Disponibles</span>
+        </div>
+      </div>
+
+      <div class="lista-card">
+        <div class="lista-header">
+          <div>
+            <h3>Variantes por reponer</h3>
+            <span class="subtitulo">Agotados y críticos: genera pedidos al proveedor</span>
+          </div>
+          <div class="buscador-container">
+            <i class="bi bi-search"></i>
+            <input 
+              type="text" 
+              class="form-control buscador-input" 
+              placeholder="Buscar producto, color, talla..." 
+              [(ngModel)]="textoFiltro">
+            <button *ngIf="textoFiltro" class="btn-limpiar-busqueda" (click)="textoFiltro = ''">
+              <i class="bi bi-x"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th class="ps-4">Producto</th>
+                <th>Categoría</th>
+                <th>Color</th>
+                <th class="text-center">Talla</th>
+                <th class="text-center cursor-pointer" (click)="alternarOrdenStock()" title="Clic para ordenar por stock">
+                  Stock <i class="bi" [ngClass]="ordenAscendente ? 'bi-arrow-up' : 'bi-arrow-down'"></i>
+                </th>
+                <th class="text-center">Indicador</th>
+                <th class="text-center pe-4">Sugerencia Pedido</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of stockCriticoLista">
+                <td class="ps-4 fw-medium text-dark">{{ item[1] }}</td>
+                <td>{{ item[2] }}</td>
+                <td>{{ item[3] }}</td>
+                <td class="text-center"><span class="badge bg-light text-dark border">{{ item[4] }}</span></td>
+
+                <td class="text-center fw-bold">
+                  <span [ngClass]="{'text-danger': item[5] <= 0, 'text-warning': item[5] > 0 && item[5] <= 3, 'text-success': item[5] > 3}">
+                    {{ item[5] }}
+                  </span>
+                </td>
+
+                <td class="text-center">
+                  <span class="badge" [ngClass]="item[8] === 'AGOTADO' ? 'badge-agotado' : 'badge-critico'">
+                    <i class="bi me-1" [ngClass]="item[8] === 'AGOTADO' ? 'bi-x-circle' : 'bi-exclamation-triangle'"></i>
+                    {{ item[8] === 'AGOTADO' ? 'Agotado (0)' : (item[5] + ' pares') }}
+                  </span>
+                </td>
+
+                <td class="text-center pe-4">
+                  <span class="badge badge-agotado">Pedir 10 pares</span>
+                </td>
+              </tr>
+
+              <tr *ngIf="stockCriticoLista.length === 0">
+                <td colspan="7" class="sin-registros">
+                  <i class="bi bi-check2-circle fs-1 d-block mb-2 text-muted"></i>
+                  <p>Sin stock crítico. Todo el inventario está en niveles óptimos.</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="paginacion-footer" *ngIf="stockCriticoLista.length > 0">
+          <span class="paginacion-info">
+            Mostrando <b>{{ stockCriticoLista.length }}</b> variantes por reponer
+          </span>
+          <div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- PESTAÑA: STOCK VALORIZADO                                    -->
+    <!-- ============================================================ -->
+    <div *ngIf="pestanaActiva === 'VALORIZADO'">
+      <div class="lista-card">
+        <div class="lista-header">
+          <div>
+            <h3>Inventario valorizado</h3>
+            <span class="subtitulo">Precio y valor total por variante</span>
+          </div>
+          <div class="buscador-container">
+            <i class="bi bi-search"></i>
+            <input 
+              type="text" 
+              class="form-control buscador-input" 
+              placeholder="Buscar producto, color, talla..." 
+              [(ngModel)]="textoFiltro">
+            <button *ngIf="textoFiltro" class="btn-limpiar-busqueda" (click)="textoFiltro = ''">
+              <i class="bi bi-x"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th class="ps-4">Producto</th>
+                <th>Categoría</th>
+                <th>Color</th>
+                <th class="text-center">Talla</th>
+                <th class="text-center cursor-pointer" (click)="alternarOrdenStock()" title="Clic para ordenar por stock">
+                  Stock <i class="bi" [ngClass]="ordenAscendente ? 'bi-arrow-up' : 'bi-arrow-down'"></i>
+                </th>
+                <th class="text-end">Precio Unit.</th>
+                <th class="text-end">Valor Total</th>
+                <th class="text-center pe-4">Indicador</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of stockValorizadoLista">
+                <td class="ps-4 fw-medium text-dark">{{ item[1] }}</td>
+                <td>{{ item[2] }}</td>
+                <td>{{ item[3] }}</td>
+                <td class="text-center"><span class="badge bg-light text-dark border">{{ item[4] }}</span></td>
+
+                <td class="text-center fw-bold">
+                  <span [ngClass]="{'text-danger': item[5] <= 0, 'text-warning': item[5] > 0 && item[5] <= 3, 'text-success': item[5] > 3}">
+                    {{ item[5] }}
+                  </span>
+                </td>
+
+                <td class="text-end">S/ {{ item[6] | number:'1.2-2' }}</td>
+                <td class="text-end fw-bold text-success">S/ {{ item[7] | number:'1.2-2' }}</td>
+
+                <td class="text-center pe-4">
+                  <span class="badge" [ngClass]="{
+                    'badge-agotado': item[8] === 'AGOTADO',
+                    'badge-critico': item[8] === 'CRÍTICO',
+                    'badge-disponible': item[8] === 'DISPONIBLE'
+                  }">
+                    <i class="bi me-1" [ngClass]="{
+                      'bi-x-circle': item[8] === 'AGOTADO',
+                      'bi-exclamation-triangle': item[8] === 'CRÍTICO',
+                      'bi-check-circle': item[8] === 'DISPONIBLE'
+                    }"></i>
+                    {{ item[8] }}
+                  </span>
+                </td>
+              </tr>
+
+              <tr *ngIf="stockValorizadoLista.length === 0">
+                <td colspan="8" class="sin-registros">
+                  <i class="bi bi-inbox fs-1 d-block mb-2 text-muted"></i>
+                  <p>No se encontraron registros con los filtros seleccionados.</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="paginacion-footer" *ngIf="stockValorizadoLista.length > 0">
+          <span class="paginacion-info">
+            Mostrando <b>{{ stockValorizadoLista.length }}</b> variantes
+          </span>
+          <span class="paginacion-info">
+            Valor total del inventario: <b>S/ {{ totalValorizado | number:'1.2-2' }}</b>
+          </span>
+        </div>
+      </div>
+    </div>
+
+  </ng-container>
 
 </div>

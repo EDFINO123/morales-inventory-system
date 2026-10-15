@@ -34,11 +34,6 @@
           <span *ngIf="!sidebarColapsado">Dashboard</span>
         </a>
 
-        <a routerLink="/admin/ventas" routerLinkActive="active" class="menu-item" title="Ventas">
-          <i class="bi bi-cart-check-fill"></i>
-          <span *ngIf="!sidebarColapsado">Ventas</span>
-        </a>
-
         <div class="nav-section-title" *ngIf="!sidebarColapsado">Gestión</div>
 
         <!-- CATÁLOGO (DESPLEGABLE) -->
@@ -51,10 +46,6 @@
             <i class="bi bi-chevron-down nav-group-chevron" *ngIf="!sidebarColapsado"></i>
           </button>
           <div class="nav-group-items" *ngIf="catalogoAbierto && !sidebarColapsado">
-            <a routerLink="/admin/productos" routerLinkActive="active" class="menu-item" title="Productos">
-              <i class="bi bi-box-seam-fill"></i>
-              <span>Productos</span>
-            </a>
             <a routerLink="/admin/categorias" routerLinkActive="active" class="menu-item" title="Categorías">
               <i class="bi bi-tags-fill"></i>
               <span>Categorías</span>
@@ -84,13 +75,13 @@
             <i class="bi bi-chevron-down nav-group-chevron" *ngIf="!sidebarColapsado"></i>
           </button>
           <div class="nav-group-items" *ngIf="inventarioAbierto && !sidebarColapsado">
-            <a routerLink="/admin/productos" routerLinkActive="active" class="menu-item" title="Stock">
-              <i class="bi bi-boxes"></i>
-              <span>Stock</span>
+            <a routerLink="/admin/productos" routerLinkActive="active" class="menu-item" title="Productos">
+              <i class="bi bi-box-seam-fill"></i>
+              <span>Productos</span>
             </a>
-            <a routerLink="/admin/stock-critico" routerLinkActive="active" class="menu-item" title="Stock Crítico">
+            <a routerLink="/admin/stock-critico" routerLinkActive="active" class="menu-item" title="Stock">
               <i class="bi bi-exclamation-triangle-fill"></i>
-              <span>Stock Crítico</span>
+              <span>Stock</span>
             </a>
           </div>
         </div>
@@ -121,10 +112,6 @@
               <i class="bi bi-file-earmark-excel-fill"></i>
               <span>Ventas por Fechas</span>
             </a>
-            <a routerLink="/admin/stock-critico" routerLinkActive="active" class="menu-item" title="Stock Valorizado">
-              <i class="bi bi-cash-stack"></i>
-              <span>Stock Valorizado</span>
-            </a>
             <a routerLink="/admin/reporte-vendedores" routerLinkActive="active" class="menu-item" title="Rendimiento Vendedores">
               <i class="bi bi-person-badge"></i>
               <span>Rendimiento Vendedores</span>
@@ -144,35 +131,88 @@
 
       <!-- ========================================== -->
       <!-- 🧑‍💼 MENÚ VENDEDOR (oculto para el ADMIN)   -->
-      <!-- Se conserva para la futura Fase 2          -->
       <!-- ========================================== -->
       <ng-container *ngIf="!esAdmin">
-        <div class="nav-section-title" *ngIf="!sidebarColapsado">Mis Reportes</div>
 
-        <a routerLink="/admin/mi-resumen-ventas" routerLinkActive="active" class="menu-item" title="Mis Ventas">
-          <i class="bi bi-receipt"></i>
-          <span *ngIf="!sidebarColapsado">Mis Ventas Diarias</span>
+        <div class="nav-section-title" *ngIf="!sidebarColapsado">Principal</div>
+
+        <a routerLink="/admin/dashboard" routerLinkActive="active" class="menu-item" title="Dashboard">
+          <i class="bi bi-speedometer2"></i>
+          <span *ngIf="!sidebarColapsado">Dashboard</span>
         </a>
 
-        <a routerLink="/admin/mi-stock-multitalla" routerLinkActive="active" class="menu-item" title="Stock Multi-Talla">
-          <i class="bi bi-grid-3x3"></i>
-          <span *ngIf="!sidebarColapsado">Consulta Stock Rápida</span>
+        <!-- VENTAS (DESPLEGABLE) -->
+        <div class="nav-group">
+          <button type="button" class="nav-group-header"
+            [class.abierto]="ventasGrupoAbierto"
+            (click)="toggleGrupoVendedor('ventas')" title="Ventas">
+            <i class="bi bi-cart-check-fill"></i>
+            <span class="nav-group-label" *ngIf="!sidebarColapsado">Ventas</span>
+            <i class="bi bi-chevron-down nav-group-chevron" *ngIf="!sidebarColapsado"></i>
+          </button>
+          <div class="nav-group-items" *ngIf="ventasGrupoAbierto && !sidebarColapsado">
+            <a routerLink="/admin/ventas" routerLinkActive="active" class="menu-item" title="Nueva venta">
+              <i class="bi bi-plus-square-fill"></i>
+              <span>Nueva venta</span>
+            </a>
+            <a routerLink="/admin/mi-resumen-ventas" routerLinkActive="active" class="menu-item" title="Mis ventas">
+              <i class="bi bi-receipt"></i>
+              <span>Mis ventas</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="nav-section-title" *ngIf="!sidebarColapsado">Gestión</div>
+
+        <a routerLink="/admin/mis-clientes-registrados" routerLinkActive="active" class="menu-item" title="Mis clientes">
+          <i class="bi bi-people-fill"></i>
+          <span *ngIf="!sidebarColapsado">Mis clientes</span>
         </a>
 
-        <a routerLink="/admin/comisiones-ciclo" routerLinkActive="active" class="menu-item" title="Mis Comisiones">
-          <i class="bi bi-wallet2"></i>
-          <span *ngIf="!sidebarColapsado">Mis Comisiones</span>
-        </a>
+        <!-- CATÁLOGO / STOCK (DESPLEGABLE) -->
+        <div class="nav-group">
+          <button type="button" class="nav-group-header"
+            [class.abierto]="catalogoStockAbierto"
+            (click)="toggleGrupoVendedor('catalogoStock')" title="Catálogo / Stock">
+            <i class="bi bi-box-seam-fill"></i>
+            <span class="nav-group-label" *ngIf="!sidebarColapsado">Catálogo / Stock</span>
+            <i class="bi bi-chevron-down nav-group-chevron" *ngIf="!sidebarColapsado"></i>
+          </button>
+          <div class="nav-group-items" *ngIf="catalogoStockAbierto && !sidebarColapsado">
+            <a routerLink="/admin/productos" routerLinkActive="active" class="menu-item" title="Productos">
+              <i class="bi bi-box-seam-fill"></i>
+              <span>Productos</span>
+            </a>
+            <a routerLink="/admin/mi-stock-multitalla" routerLinkActive="active" class="menu-item" title="Consulta stock">
+              <i class="bi bi-grid-3x3"></i>
+              <span>Consulta stock</span>
+            </a>
+          </div>
+        </div>
 
-        <a routerLink="/admin/mis-clientes-registrados" routerLinkActive="active" class="menu-item" title="Mis Clientes">
-          <i class="bi bi-people"></i>
-          <span *ngIf="!sidebarColapsado">Mis Clientes Captados</span>
-        </a>
+        <div class="nav-section-title" *ngIf="!sidebarColapsado">Mi Rendimiento</div>
 
-        <a routerLink="/admin/mi-historial-comprobantes" routerLinkActive="active" class="menu-item" title="Mis Comprobantes">
-          <i class="bi bi-file-text"></i>
-          <span *ngIf="!sidebarColapsado">Historial Comprobantes</span>
-        </a>
+        <!-- MI RENDIMIENTO (DESPLEGABLE) -->
+        <div class="nav-group">
+          <button type="button" class="nav-group-header"
+            [class.abierto]="rendimientoAbierto"
+            (click)="toggleGrupoVendedor('rendimiento')" title="Mi Rendimiento">
+            <i class="bi bi-graph-up-arrow"></i>
+            <span class="nav-group-label" *ngIf="!sidebarColapsado">Mi Rendimiento</span>
+            <i class="bi bi-chevron-down nav-group-chevron" *ngIf="!sidebarColapsado"></i>
+          </button>
+          <div class="nav-group-items" *ngIf="rendimientoAbierto && !sidebarColapsado">
+            <a routerLink="/admin/comisiones-ciclo" routerLinkActive="active" class="menu-item" title="Mis comisiones">
+              <i class="bi bi-wallet2"></i>
+              <span>Mis comisiones</span>
+            </a>
+            <a routerLink="/admin/mi-historial-comprobantes" routerLinkActive="active" class="menu-item" title="Historial comprobantes">
+              <i class="bi bi-file-text"></i>
+              <span>Historial comprobantes</span>
+            </a>
+          </div>
+        </div>
+
       </ng-container>
 
     </nav>
