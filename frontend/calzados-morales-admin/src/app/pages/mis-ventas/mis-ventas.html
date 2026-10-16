@@ -135,8 +135,9 @@
             </td>
             <td class="text-end fw-bold text-primary">S/ {{ v.total | number:'1.2-2' }}</td>
             <td class="text-center">
-              <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill">
-                <i class="bi bi-check-circle me-1"></i> {{ v.estado || 'REGISTRADA' }}
+              <span class="badge px-3 py-1 rounded-pill"
+                    [ngClass]="esActiva(v) ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'">
+                <i class="bi" [ngClass]="esActiva(v) ? 'bi-check-circle me-1' : 'bi-x-circle me-1'"></i> {{ v.estado || 'REGISTRADA' }}
               </span>
             </td>
             <td class="text-center pe-4">

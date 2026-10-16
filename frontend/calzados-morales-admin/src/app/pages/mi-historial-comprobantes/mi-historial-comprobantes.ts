@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import Swal from 'sweetalert2';
 import { AuthService } from '../../core/services/auth';
 import { VentaService } from '../../core/services/venta';
 
@@ -118,6 +119,47 @@ export class MiHistorialComprobantes implements OnInit {
     this.mostrarModalDetalle = false;
     this.ventaSeleccionada = null;
     this.detalleProductos = [];
+  }
+
+  anularComprobante(): void {
+    if (!this.ventaSeleccionada || !this.ventaSeleccionada.esActivo) {
+      return;
+    }
+    const venta = this.ventaSeleccionada;
+
+    Swal.fire({
+      title: '¿Anular este comprobante?',
+      html: `El comprobante <b>${venta.serieCorrelativo}</b> pasará a estado <b>ANULADO</b>.<br>Se repondrá el stock de los productos de esta venta.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, anular',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#ff4d3d',
+      cancelButtonColor: '#6c757d',
+      reverseButtons: true
+    }).then((result) => {
+      if (!result.isConfirmed) {
+        return;
+      }
+
+      this.ventaService.anular(venta.idVenta).subscribe({
+        next: () => {
+          this.cerrarModalDetalle();
+          this.consultarHistorial();
+          Swal.fire({
+            icon: 'success',
+            title: 'Comprobante anulado',
+            text: 'El stock fue repuesto correctamente.',
+            timer: 1800,
+            showConfirmButton: false
+          });
+        },
+        error: (err) => {
+          const mensaje = err?.error?.error || 'No se pudo anular el comprobante.';
+          Swal.fire({ icon: 'error', title: 'Error', text: mensaje });
+        }
+      });
+    });
   }
 
   // Descarga del PDF oficial generado por el Backend (Java)

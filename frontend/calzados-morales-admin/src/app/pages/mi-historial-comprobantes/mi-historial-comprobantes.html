@@ -116,8 +116,8 @@
 <!-- ========================================== -->
 <!-- MODAL FLOTANTE: DETALLE DE PRODUCTOS       -->
 <!-- ========================================== -->
-<div *ngIf="mostrarModalDetalle" class="modal fade show d-block" tabindex="-1" style="background-color: rgba(15, 23, 42, 0.65); backdrop-filter: blur(5px);">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
+<div *ngIf="mostrarModalDetalle" class="modal fade show d-block historial-comprobante-modal" tabindex="-1" style="background-color: rgba(15, 23, 42, 0.65); backdrop-filter: blur(5px);">
+  <div class="modal-dialog modal-dialog-centered modal-lg detalle-venta-dialog">
     <div class="modal-content border-0 shadow-lg rounded-5 overflow-hidden">
       
       <!-- Cabecera del Modal -->
@@ -130,6 +130,10 @@
             <span class="text-uppercase text-muted fs-8 fw-bold tracking-wider d-block">Comprobante de Venta</span>
             <h4 class="fw-bold text-dark m-0">{{ ventaSeleccionada?.serieCorrelativo }}</h4>
           </div>
+          <span *ngIf="ventaSeleccionada?.esActivo === false"
+                class="badge bg-danger text-white px-3 py-2 rounded-pill fw-bold shadow-sm">
+            <i class="bi bi-x-circle me-1"></i> ANULADO
+          </span>
         </div>
         <button type="button" class="btn-close shadow-none" (click)="cerrarModalDetalle()"></button>
       </div>
@@ -152,7 +156,7 @@
       <!-- Cuerpo del Modal (Tabla de Productos) -->
       <div class="modal-body px-4 py-2 bg-white">
 
-        <div class="table-responsive rounded-4 border overflow-hidden mb-3">
+        <div class="table-responsive detalle-tabla-wrap rounded-4 border mb-3">
           <table class="table align-middle mb-0 text-center">
             <thead class="table-light text-secondary border-bottom small">
               <tr>
@@ -187,6 +191,12 @@
 
       <!-- Pie del Modal -->
       <div class="modal-header bg-white px-4 py-3 border-top-0 d-flex justify-content-end align-items-center gap-2">
+        <button *ngIf="ventaSeleccionada?.esActivo"
+                type="button"
+                class="btn btn-danger px-4 rounded-pill fw-semibold btn-sm shadow-2xs d-flex align-items-center gap-1"
+                (click)="anularComprobante()">
+          <i class="bi bi-x-octagon"></i> Anular Comprobante
+        </button>
         <button type="button" class="btn btn-primary px-4 rounded-pill fw-semibold btn-sm shadow-2xs d-flex align-items-center gap-1" (click)="generarTicketPDF()">
           <i class="bi bi-file-earmark-pdf"></i> Descargar PDF
         </button>

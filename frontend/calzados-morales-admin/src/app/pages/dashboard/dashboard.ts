@@ -95,6 +95,23 @@ export class Dashboard implements OnInit, OnDestroy {
     return Math.max(6, Math.round((Number(valor || 0) / maximo) * 100));
   }
 
+  esBarraDelDiaActual(index: number, dia: any): boolean {
+    const dias = this.datosAdmin.ventasSemanales || [];
+    if (dias.length !== 7) return false;
+    const hoy = new Date();
+    const formato = new Intl.DateTimeFormat('es-PE', { weekday: 'short' });
+    const diaHoy = formato.format(hoy).toUpperCase().replace('.', '');
+    const diaItem = String(dia?.[0] || '').toUpperCase().replace('.', '');
+    if (diaItem && diaHoy && diaItem === diaHoy) return true;
+    const mapeo: Record<number, string[]> = { 1: ['LUN'], 2: ['MAR'], 3: ['MIE'], 4: ['JUE'], 5: ['VIE'], 6: ['SAB'], 0: ['DOM'] };
+    const iso = hoy.getDay();
+    const posibles = mapeo[iso] || [];
+    for (const p of posibles) {
+      if (diaItem === p) return true;
+    }
+    return false;
+  }
+
   constructor(
     private authService: AuthService,
     private dashboardService: DashboardService,

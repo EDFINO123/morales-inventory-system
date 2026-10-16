@@ -34,6 +34,8 @@ public class PdfServicio {
     private static final Font FONT_GRAND_TOTAL_LBL = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, COLOR_NEGRO);
     private static final Font FONT_GRAND_TOTAL_VAL = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, COLOR_NEGRO);
     private static final Font FONT_PIE             = FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 8, COLOR_GRIS_OSCURO);
+    private static final Font FONT_ANULADO_LABEL   = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, new Color(200, 30, 30));
+    private static final Color COLOR_ANULADO       = new Color(200, 30, 30);
 
     public void exportarVentaPDF(HttpServletResponse response, Venta venta) {
         try {
@@ -57,8 +59,23 @@ public class PdfServicio {
 
             ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
             Document document = new Document(PageSize.A4, 40, 40, 40, 50);
-            PdfWriter.getInstance(document, byteArrayOutputStream);
+            PdfWriter writer = PdfWriter.getInstance(document, byteArrayOutputStream);
             document.open();
+
+            // Marca de agua "ANULADO".
+            if (esAnulada(venta)) {
+                PdfContentByte lienzo = writer.getDirectContentUnder();
+                lienzo.saveState();
+                PdfGState transparencia = new PdfGState();
+                transparencia.setFillOpacity(0.18f);
+                lienzo.setGState(transparencia);
+                lienzo.setColorFill(COLOR_ANULADO);
+                lienzo.beginText();
+                lienzo.setFontAndSize(BaseFont.createFont(BaseFont.HELVETICA_BOLD, BaseFont.WINANSI, false), 96);
+                lienzo.showTextAligned(Element.ALIGN_CENTER, "ANULADO", 297f, 421f, 45f);
+                lienzo.endText();
+                lienzo.restoreState();
+            }
 
             String tipoComp = venta.getTipoComprobante() != null ? venta.getTipoComprobante().toUpperCase() : "COMPROBANTE";
             String serie   = venta.getSerie() != null ? venta.getSerie() : "B001";
@@ -111,6 +128,16 @@ public class PdfServicio {
             document.add(tablaEncabezado);
 
             document.add(crearLineaDivisoria(COLOR_NEGRO, 1f));
+
+            // Etiqueta visible de anulacion.
+            if (esAnulada(venta)) {
+                Paragraph etiquetaAnulado = new Paragraph("DOCUMENTO ANULADO", FONT_ANULADO_LABEL);
+                etiquetaAnulado.setAlignment(Element.ALIGN_CENTER);
+                etiquetaAnulado.setSpacingBefore(8f);
+                etiquetaAnulado.setSpacingAfter(4f);
+                document.add(etiquetaAnulado);
+            }
+
             document.add(new Paragraph(" "));
 
             String nombreCliente = "Cliente General";
@@ -241,6 +268,10 @@ public class PdfServicio {
             e.printStackTrace();
             return null;
         }
+    }
+
+    private boolean esAnulada(Venta venta) {
+        return venta.getEstado() != null && "ANULADA".equalsIgnoreCase(venta.getEstado().trim());
     }
 
     private PdfPTable crearLineaDivisoria(Color color, float grosor) throws DocumentException {

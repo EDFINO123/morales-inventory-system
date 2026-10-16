@@ -131,11 +131,19 @@ export class MisVentas implements OnInit {
   }
 
   get totalRecaudado(): number {
-    return this.ventasFiltradas.reduce((sum, v) => sum + Number(v?.total || 0), 0);
+    return this.ventasFiltradas
+      .filter(v => this.esActiva(v))
+      .reduce((sum, v) => sum + Number(v?.total || 0), 0);
   }
 
   get comisionEstimada(): number {
     return this.totalRecaudado * 0.05;
+  }
+
+  // Una venta anulada no debe sumar en el total recaudado ni en la comision.
+  esActiva(v: any): boolean {
+    const estado = String(v?.estado ?? 'REGISTRADA').toUpperCase().trim();
+    return estado === 'REGISTRADA' || estado === 'ACTIVO' || estado === '1';
   }
 
   descargarExcel(): void {

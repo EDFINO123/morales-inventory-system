@@ -25,7 +25,10 @@
       </div>
 
       <div class="hero-side">
-        <div class="shoe-shape"></div>
+        <div class="shoe-img-wrap">
+          <img src="assets/img/green-sports-shoe.png" alt="Zapatilla deportiva" class="hero-shoe-img" />
+          <span class="shoe-badge">NEW DROP</span>
+        </div>
       </div>
     </section>
 
@@ -75,7 +78,7 @@
 
         <div class="chart-body">
           <div class="chart">
-            <div class="bar-wrap" *ngFor="let d of datosAdmin.ventasSemanales">
+            <div class="bar-wrap" *ngFor="let d of datosAdmin.ventasSemanales; let i = index" [class.bar-active]="esBarraDelDiaActual(i, d)">
               <div class="bar" [style.height.%]="alturaBarra(d[1])"></div>
               <span class="bar-label">{{ d[0] | uppercase }}</span>
             </div>
@@ -135,7 +138,7 @@
             <h3>Últimas ventas</h3>
             <small>Actividad comercial reciente</small>
           </div>
-          <button class="tiny-link" routerLink="/admin/ventas">Todas las ventas ↗</button>
+          <button class="tiny-link" routerLink="/admin/reporte-ventas-fechas">Todas las ventas ↗</button>
         </div>
 
         <div class="table-wrap">
@@ -163,7 +166,7 @@
                 <td>{{ v.cliente }}</td>
                 <td>{{ v.vendedor }}</td>
                 <td><strong>S/ {{ v.total | number:'1.2-2' }}</strong></td>
-                <td><span class="status">{{ v.estado }}</span></td>
+                <td><span class="status" [ngClass]="(v.estado || '').toUpperCase() === 'ANULADA' ? 'anulado' : ''">{{ v.estado }}</span></td>
               </tr>
               <tr *ngIf="ultimasVentas.length === 0">
                 <td colspan="6" class="tabla-vacia">Sin ventas recientes registradas.</td>

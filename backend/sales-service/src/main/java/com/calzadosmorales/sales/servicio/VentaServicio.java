@@ -29,6 +29,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class VentaServicio {
@@ -149,6 +150,73 @@ public class VentaServicio {
             for (DetalleVenta aplicado : descuentosAplicados) {
                 try {
                     reponerStock(aplicado.getIdProducto(), aplicado.getIdTalla(), aplicado.getCantidad());
+                } catch (RuntimeException ignorada) {
+                    // el fallo original tiene prioridad
+                }
+            }
+            throw ex;
+        }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public Venta anularVenta(Integer idVenta, Integer idUsuarioActor, String rol) {
+        if (idVenta == null) {
+            throw new IllegalArgumentException("El id de la venta es requerido");
+        }
+
+        Venta venta = ventaRepository.findById(idVenta)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Venta no encontrada"));
+
+        // Autorizacion: el rol y el id provienen del JWT validado (ActorSeguridad),
+        // nunca de datos enviados libremente por el cliente.
+        boolean esAdmin = rol != null && "Administrador".equalsIgnoreCase(rol.trim());
+        boolean esVendedor = rol != null && "Vendedor".equalsIgnoreCase(rol.trim());
+        if (esAdmin) {
+            // El administrador puede anular cualquier comprobante.
+        } else if (esVendedor) {
+            if (!Objects.equals(venta.getIdUsuario(), idUsuarioActor)) {
+                throw new SecurityException("Un vendedor solo puede anular sus propias ventas");
+            }
+        } else {
+            throw new SecurityException("Rol no autorizado para anular comprobantes");
+        }
+
+        if (!"REGISTRADA".equalsIgnoreCase(venta.getEstado())) {
+            throw new IllegalStateException("Solo se pueden anular comprobantes en estado REGISTRADA");
+        }
+
+        List<DetalleVenta> detalles = venta.getDetalles();
+        if (detalles == null || detalles.isEmpty()) {
+            throw new IllegalStateException("El comprobante no tiene detalles para reponer el stock");
+        }
+
+        List<DetalleVenta> reposicionesAplicadas = new ArrayList<>();
+        try {
+            for (DetalleVenta detalle : detalles) {
+                if (detalle.getIdProducto() == null || detalle.getIdTalla() == null) {
+                    throw new IllegalStateException("Detalle incompleto: falta producto o talla");
+                }
+                Integer cantidad = detalle.getCantidad();
+                if (cantidad == null || cantidad <= 0) {
+                    throw new IllegalStateException("Cantidad invalida en el detalle del comprobante");
+                }
+
+                reponerStock(detalle.getIdProducto(), detalle.getIdTalla(), cantidad);
+                reposicionesAplicadas.add(detalle);
+            }
+
+            venta.setEstado("ANULADA");
+            return ventaRepository.save(venta);
+        } catch (RuntimeException ex) {
+            // Compensacion: si una reposicion falla a mitad, se vuelve a descontar
+            // el stock de las reposiciones ya aplicadas. La venta NO queda anulada
+            // porque la transaccion local hace rollback del cambio de estado.
+            for (DetalleVenta aplicado : reposicionesAplicadas) {
+                try {
+                    catalogoFeignClient.descontarStock(Map.of(
+                            "id_producto", aplicado.getIdProducto(),
+                            "id_talla", aplicado.getIdTalla(),
+                            "cantidad", aplicado.getCantidad()));
                 } catch (RuntimeException ignorada) {
                     // el fallo original tiene prioridad
                 }

@@ -11,6 +11,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import jakarta.servlet.DispatcherType;
+
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -29,9 +31,15 @@ public class SecurityConfig {
 				.authenticationEntryPoint((req, res, ex) -> resucitarJson(res, 401, "No autorizado"))
 				.accessDeniedHandler((req, res, ex) -> resucitarJson(res, 403, "No tiene permisos para esta operacion")))
 			.authorizeHttpRequests(auth -> auth
+				// Los dispatch de tipo ERROR (reenvio a /error tras una excepcion) NO
+				// deben exigir autenticacion: el JwtFiltro no participa en ese dispatch,
+				// por lo que sin esta regla cualquier error real (500/503/404) terminaba
+				// convertido falsamente en 401 "No autorizado".
+				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 				// Ventas: operacion de negocio para vendedor o administrador
 				.requestMatchers(HttpMethod.POST, "/api/ventas").hasAnyRole("ADMINISTRADOR", "VENDEDOR")
 				.requestMatchers(HttpMethod.GET, "/api/ventas/**").hasAnyRole("ADMINISTRADOR", "VENDEDOR")
+				.requestMatchers(HttpMethod.PATCH, "/api/ventas/**").hasAnyRole("ADMINISTRADOR", "VENDEDOR")
 				// Gestion de personas (clientes): vendedor o administrador
 				.requestMatchers(HttpMethod.POST, "/api/personas-*/**").hasAnyRole("ADMINISTRADOR", "VENDEDOR")
 				.requestMatchers(HttpMethod.PUT, "/api/personas-*/**").hasAnyRole("ADMINISTRADOR", "VENDEDOR")

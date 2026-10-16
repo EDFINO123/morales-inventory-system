@@ -10,6 +10,7 @@ import com.calzadosmorales.sales.excepcion.ClienteInactivoException;
 import com.calzadosmorales.sales.excepcion.RecursoNoEncontradoException;
 import com.calzadosmorales.sales.modelo.*;
 import com.calzadosmorales.sales.repositorio.IVentaRepositorio;
+import com.calzadosmorales.sales.seguridad.ActorSeguridad;
 import com.calzadosmorales.sales.servicio.PdfServicio;
 import com.calzadosmorales.sales.servicio.VentaServicio;
 
@@ -28,6 +29,8 @@ public class VentaApiController {
     private PdfServicio pdfServicio;
     @Autowired
     private VentaServicio ventaServicio;
+    @Autowired
+    private ActorSeguridad actorSeguridad;
 
     @PostMapping
     @SuppressWarnings("unchecked")
@@ -81,15 +84,43 @@ public class VentaApiController {
             ));
 
         } catch (RecursoNoEncontradoException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(cuerpoError(e.getMessage()));
         } catch (ClienteInactivoException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(cuerpoError(e.getMessage()));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(cuerpoError(e.getMessage()));
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", e.getMessage()));
+                    .body(cuerpoError(e.getMessage()));
+        }
+    }
+
+    @PatchMapping("/{id}/anular")
+    public ResponseEntity<?> anular(@PathVariable Integer id,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        try {
+            // idUsuario y rol se obtienen del JWT validado, no de datos del cliente.
+            ActorSeguridad.Actor actor = actorSeguridad.obtener(authorization);
+            Venta venta = ventaServicio.anularVenta(id, actor.idUsuario(), actor.rol());
+
+            return ResponseEntity.ok(Map.of(
+                    "id_venta", venta.getId_venta(),
+                    "estado", venta.getEstado(),
+                    "mensaje", "Comprobante anulado correctamente"));
+
+        } catch (RecursoNoEncontradoException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(cuerpoError(e.getMessage()));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(cuerpoError(e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(cuerpoError(e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(cuerpoError(e.getMessage()));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(cuerpoError(e.getMessage()));
         }
     }
 
@@ -241,5 +272,13 @@ public class VentaApiController {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    // Map.of lanzaria NullPointerException si el mensaje es nulo, y esa
+    // excepcion escaparia del catch terminando enmascarada en /error.
+    private Map<String, Object> cuerpoError(String mensaje) {
+        Map<String, Object> cuerpo = new HashMap<>();
+        cuerpo.put("error", mensaje != null ? mensaje : "Error interno del servidor");
+        return cuerpo;
     }
 }

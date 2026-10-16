@@ -36,4 +36,9 @@ export class VentaService {
     return this.http.get<any[]>(`${this.apiUrl}/usuario/${idUsuario}`);
   }
 
+  // Anula un comprobante (REGISTRADA -> ANULADA) y repone stock en el backend.
+  anular(idVenta: number): Observable<any> {
+    return this.http.patch<any>(`${this.apiUrl}/${idVenta}/anular`, {});
+  }
+
 }

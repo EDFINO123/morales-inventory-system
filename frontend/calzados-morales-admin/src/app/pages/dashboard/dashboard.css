@@ -133,14 +133,14 @@
   position: relative;
   overflow: hidden;
   min-height: 205px;
-  padding: 28px;
+  padding: 20px 24px;
   border: 3px solid var(--ink);
   background: var(--acid);
   box-shadow: 10px 10px 0 var(--ink);
-  margin-bottom: 34px;
+  margin-bottom: 26px;
   display: grid;
   grid-template-columns: 1.3fr .7fr;
-  gap: 20px;
+  gap: 16px;
   align-items: center;
 }
 .hero::after {
@@ -180,40 +180,30 @@
 .hero-side {
   justify-self: end;
   position: relative;
-  width: min(260px, 100%);
-  aspect-ratio: 1.1 / 1;
+  width: clamp(260px, 34vw, 400px);
   display: grid;
   place-items: center;
   z-index: 2;
 }
-.shoe-shape {
-  width: 210px;
-  height: 92px;
-  background: var(--paper);
-  border: 3px solid var(--ink);
-  border-radius: 70% 35% 28% 35% / 60% 50% 25% 40%;
-  transform: rotate(-12deg);
-  box-shadow: 9px 9px 0 var(--ink);
+.shoe-img-wrap {
   position: relative;
+  display: inline-block;
 }
-.shoe-shape::before {
-  content: "";
-  position: absolute;
-  width: 93px;
-  height: 43px;
-  left: 34px;
-  top: -16px;
-  background: var(--paper);
-  border: 3px solid var(--ink);
-  border-bottom: 0;
-  border-radius: 70% 50% 0 0;
-  transform: rotate(7deg);
+
+.hero-shoe-img {
+  width: clamp(300px, 32vw, 380px);
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(9px 9px 0 var(--ink));
+  transform: rotate(-12deg);
 }
-.shoe-shape::after {
-  content: "NEW DROP";
+
+.shoe-badge {
   position: absolute;
   right: -18px;
-  top: -31px;
+  top: -20px;
   background: var(--danger);
   color: var(--paper);
   border: 2px solid var(--ink);
@@ -221,6 +211,7 @@
   font-size: 10px;
   font-weight: 1000;
   transform: rotate(8deg);
+  box-shadow: 3px 3px 0 var(--ink);
 }
 
 /* STATS */
@@ -377,7 +368,8 @@
   position: relative;
   transition: .2s;
 }
-.bar-wrap:nth-child(5) .bar {
+
+.bar-wrap.bar-active .bar {
   background: var(--acid);
 }
 .bar:hover {
@@ -492,6 +484,10 @@
   font-weight: 1000;
   text-transform: uppercase;
   box-shadow: 2px 2px 0 var(--ink);
+}
+.status.anulado {
+  background: var(--danger);
+  color: var(--paper);
 }
 .product-cell {
   display: flex;

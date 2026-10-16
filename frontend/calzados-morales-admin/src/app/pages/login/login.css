@@ -28,10 +28,10 @@
   overflow: hidden;
   background: var(--ink);
   color: var(--paper);
-  padding: 42px 34px;
+  padding: 32px 30px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   align-items: flex-start;
 }
 
@@ -66,34 +66,24 @@
   letter-spacing: 3px;
 }
 
-.shoe-shape {
+.login-shoe-wrap {
   position: relative;
-  width: 170px;
-  height: 74px;
-  margin-top: 26px;
-  background: var(--paper);
-  border: 3px solid var(--ink);
-  border-radius: 70% 35% 28% 35% / 60% 50% 25% 40%;
+  display: inline-block;
+  align-self: center;
+  margin: 24px auto 12px;
+}
+
+.login-shoe-img {
+  width: clamp(240px, 42vw, 280px);
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(9px 9px 0 var(--acid));
   transform: rotate(-12deg);
-  box-shadow: 9px 9px 0 var(--acid);
 }
 
-.shoe-shape::before {
-  content: "";
-  position: absolute;
-  width: 74px;
-  height: 34px;
-  left: 28px;
-  top: -13px;
-  background: var(--paper);
-  border: 3px solid var(--ink);
-  border-bottom: 0;
-  border-radius: 70% 50% 0 0;
-  transform: rotate(7deg);
-}
-
-.shoe-shape::after {
-  content: "STOCK REAL";
+.login-shoe-badge {
   position: absolute;
   right: -22px;
   top: -30px;
@@ -171,7 +161,7 @@
     padding: 26px 22px;
   }
 
-  .shoe-shape {
+  .login-shoe-img {
     display: none;
   }
 
